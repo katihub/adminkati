@@ -2,8 +2,8 @@ import type { Dimensions } from "@/utils/banner-artwork"
 import type { Ref } from "vue"
 import { ref } from "vue"
 
-/** The backend only reads these three headers (`src/commun/images/dimensions.ts:31-42`) — anything else is rejected here, before a single byte is measured. */
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"]
+/** Mirrors the backend's JPEG, PNG, WebP and GIF header readers; anything else is rejected before measurement. */
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]
 
 interface PickerHandlers {
   picked: (file: File, dimensions: Dimensions) => void

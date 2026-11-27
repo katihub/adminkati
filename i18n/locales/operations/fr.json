@@ -34,6 +34,9 @@
       "deliveryFees": {
         "label": "Frais de livraison"
       },
+      "agencyRouteFees": {
+        "label": "Tarifs agence par trajet"
+      },
       "localities": {
         "label": "Villes et quartiers"
       },
@@ -608,7 +611,7 @@
     },
     "deliveryFees": {
       "help": "Configurez un prix fixe Kati Express et boutique pour chaque quartier. Le client voit le prix dès qu’il choisit son quartier. Le retrait en boutique reste gratuit.",
-      "agencyRule": "L’expédition en agence est calculée automatiquement à 10 % de la valeur des produits de la commande et impose le paiement complet au checkout.",
+      "agencyRule": "Les pourcentages d’expédition en agence se configurent dans l’interface Tarifs agence par trajet.",
       "create": "Nouveau tarif",
       "addMode": "Autre mode",
       "empty": "Aucun quartier configuré. Ajoutez d’abord une ville et ses quartiers dans Localités.",
@@ -623,7 +626,7 @@
       "delete": "Supprimer",
       "createTitle": "Nouveau tarif de livraison",
       "editTitle": "{district}, {city} · {mode}",
-      "formHelp": "Le tarif s’applique à chaque boutique livrée dans le quartier et le mode choisis. L’agence suit la règle automatique de 10 % de la commande.",
+      "formHelp": "Le tarif s’applique à chaque boutique livrée dans le quartier et le mode choisis.",
       "district": "Quartier",
       "chooseDistrict": "Choisissez un quartier…",
       "mode": "Mode de livraison",
@@ -1139,6 +1142,15 @@
       }
     },
     "gateway": {
+      "operators": {
+        "title": "Opérateurs de paiement",
+        "help": "La direction peut suspendre une nouvelle demande de paiement sans interrompre les transactions déjà engagées.",
+        "orange": "Orange Money",
+        "mtn": "MTN MoMo",
+        "active": "Disponible pour les nouveaux paiements",
+        "inactive": "Suspendu pour les nouveaux paiements",
+        "saved": "Disponibilité de l’opérateur mise à jour."
+      },
       "status": {
         "title": "Kratospay",
         "ready": "Prêt à encaisser",

@@ -151,7 +151,7 @@ const detail = computed(() => {
       <input
         ref="fileInput"
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,image/gif"
         data-testid="banner-artwork-field-mobile-input"
         class="sr-only"
         @change="onInputChange"

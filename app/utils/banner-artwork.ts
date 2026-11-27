@@ -55,7 +55,11 @@ export function storedMobileDimensions(
  * `pub_accueil` is the KatiHub home page advert, in the right-hand column.
  */
 export function bannerEmplacement(banner: Pick<BanniereAdmin, "emplacement">): EmplacementBanniere {
-  return banner.emplacement === "promo" || banner.emplacement === "pub_accueil" ? banner.emplacement : "principal"
+  return banner.emplacement === "promo" ||
+    banner.emplacement === "media_accueil" ||
+    banner.emplacement === "pub_accueil"
+    ? banner.emplacement
+    : "principal"
 }
 
 /**

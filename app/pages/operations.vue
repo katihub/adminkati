@@ -30,6 +30,7 @@ const QUERY_TABS = [
   "marketplace-offers",
   "marketplace-categories",
   "delivery-fees",
+  "agency-route-fees",
   "localities",
   "shop-agents",
   "verified-offers",
@@ -197,6 +198,12 @@ const ALL_TABS = computed(() => [
     testid: "operations-tab-delivery-fees",
   },
   {
+    value: "agency-route-fees",
+    label: t("operations.tabs.agencyRouteFees.label"),
+    icon: "ph:signpost",
+    testid: "operations-tab-agency-route-fees",
+  },
+  {
     value: "localities",
     label: t("operations.tabs.localities.label"),
     icon: "ph:map-pin",
@@ -355,6 +362,7 @@ useHead({
     <OperationsMarketplaceOffersWorkspace v-else-if="activeTab === 'marketplace-offers'" />
     <OperationsMarketplaceCategoriesWorkspace v-else-if="activeTab === 'marketplace-categories'" />
     <OperationsDeliveryFeesWorkspace v-else-if="activeTab === 'delivery-fees'" />
+    <OperationsAgencyRouteFeesWorkspace v-else-if="activeTab === 'agency-route-fees'" />
     <OperationsLocalitiesWorkspace v-else-if="activeTab === 'localities'" />
     <OperationsShopAgentsWorkspace v-else-if="activeTab === 'shop-agents'" />
     <OperationsVerifiedOffersWorkspace v-else-if="activeTab === 'verified-offers'" />

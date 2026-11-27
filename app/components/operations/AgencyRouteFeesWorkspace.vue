@@ -1,0 +1,315 @@
+<!-- fallow-ignore-file complexity -- one declarative route-fee screen with list, form and delete confirmation states -->
+<script setup lang="ts">
+import type { AgencyRouteFee } from "@/types/api/agency-route-fees"
+import { computed, reactive, ref } from "vue"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useAgencyRouteFeeMutations, useAgencyRouteFees } from "@/composables/useAgencyRouteFees"
+import { useDeliveryFeeLocalities } from "@/composables/useDeliveryFees"
+import { useToastAction } from "@/composables/useToastAction"
+
+const { t, locale } = useI18n({ useScope: "local" })
+const routes = useAgencyRouteFees()
+const localities = useDeliveryFeeLocalities()
+const mutations = useAgencyRouteFeeMutations()
+const run = useToastAction()
+const creating = ref(false)
+const editing = ref<AgencyRouteFee | null>(null)
+const deleting = ref<AgencyRouteFee | null>(null)
+const form = reactive({ villeDepartId: "", villeArriveeId: "", taux: "" })
+const formOpen = computed(() => creating.value || Boolean(editing.value))
+const pending = computed(() => Object.values(mutations).some(mutation => mutation.isPending.value))
+const activeCities = computed(() => (localities.data.value ?? []).filter(city => city.active))
+const tauxBps = computed(() => Math.round(Number(form.taux) * 100))
+const formInvalid = computed(
+  () =>
+    !activeCities.value.some(city => city.id === form.villeDepartId) ||
+    !activeCities.value.some(city => city.id === form.villeArriveeId) ||
+    form.villeDepartId === form.villeArriveeId ||
+    String(form.taux).trim() === "" ||
+    !Number.isInteger(tauxBps.value) ||
+    tauxBps.value < 0 ||
+    tauxBps.value > 10_000,
+)
+const percent = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2, style: "percent" }))
+
+function openCreate() {
+  Object.assign(form, { villeDepartId: "", villeArriveeId: "", taux: "" })
+  editing.value = null
+  creating.value = true
+}
+
+function openEdit(route: AgencyRouteFee) {
+  Object.assign(form, {
+    villeDepartId: route.villeDepartId,
+    villeArriveeId: route.villeArriveeId,
+    taux: String(route.tauxBps / 100),
+  })
+  creating.value = false
+  editing.value = route
+}
+
+function closeForm() {
+  creating.value = false
+  editing.value = null
+}
+
+async function submit() {
+  if (formInvalid.value) return
+  const current = editing.value
+  const done = current
+    ? await run(() => mutations.update.mutateAsync({ id: current.id, body: { tauxBps: tauxBps.value } }), t("updated"))
+    : await run(
+        () =>
+          mutations.create.mutateAsync({
+            villeDepartId: form.villeDepartId,
+            villeArriveeId: form.villeArriveeId,
+            tauxBps: tauxBps.value,
+          }),
+        t("created"),
+      )
+  if (done) closeForm()
+}
+
+function toggle(route: AgencyRouteFee) {
+  void run(
+    () => mutations.update.mutateAsync({ id: route.id, body: { actif: !route.actif } }),
+    t(route.actif ? "deactivated" : "activated"),
+  )
+}
+
+async function confirmDelete() {
+  const route = deleting.value
+  if (!route) return
+  if (await run(() => mutations.remove.mutateAsync(route.id), t("deleted"))) deleting.value = null
+}
+</script>
+
+<template>
+  <div class="flex min-h-0 flex-1 flex-col" data-testid="agency-route-fees-workspace">
+    <div
+      class="flex shrink-0 flex-col gap-3 border-t border-border bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-10"
+    >
+      <div class="flex flex-col gap-1">
+        <p class="text-sm text-muted-foreground">{{ t("help") }}</p>
+        <p class="text-xs font-medium text-foreground">{{ t("paymentRule") }}</p>
+      </div>
+      <Button size="sm" data-testid="agency-route-create" @click="openCreate">
+        <Icon name="ph:plus" /> {{ t("create") }}
+      </Button>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-y-auto border-t border-border bg-muted/60 p-4 sm:p-6 lg:px-10">
+      <div v-if="routes.isPending.value || localities.isPending.value" class="grid gap-3 lg:grid-cols-2">
+        <Skeleton v-for="n in 4" :key="n" class="h-24" />
+      </div>
+      <ApiErrorCard
+        v-else-if="routes.error.value || localities.error.value"
+        :error="routes.error.value ?? localities.error.value"
+        @retry="
+          () => {
+            routes.refetch()
+            localities.refetch()
+          }
+        "
+      />
+      <EmptyStateCard v-else-if="!routes.data.value?.length" icon="ph:signpost" :text="t('empty')" />
+      <ul v-else class="grid gap-3 lg:grid-cols-2">
+        <li
+          v-for="route in routes.data.value"
+          :key="route.id"
+          class="rounded-lg border border-border bg-card p-4"
+          :data-testid="`agency-route-${route.id}`"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex min-w-0 flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-heading font-semibold">{{ route.villeDepart }} → {{ route.villeArrivee }}</h3>
+                <Badge v-if="!route.actif" variant="outline">{{ t("inactive") }}</Badge>
+              </div>
+              <p class="text-sm text-muted-foreground">{{ percent.format(route.tauxBps / 10_000) }}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" :disabled="pending" @click="openEdit(route)">{{ t("edit") }}</Button>
+              <Button size="sm" variant="outline" :disabled="pending" @click="toggle(route)">
+                {{ t(route.actif ? "deactivate" : "activate") }}
+              </Button>
+              <Button size="sm" variant="destructive" :disabled="pending" @click="deleting = route">{{
+                t("delete")
+              }}</Button>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <Dialog
+      :open="formOpen"
+      @update:open="
+        value => {
+          if (!value) closeForm()
+        }
+      "
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{{ editing ? t("editTitle") : t("createTitle") }}</DialogTitle>
+          <DialogDescription>{{ t("formHelp") }}</DialogDescription>
+        </DialogHeader>
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-col gap-2">
+            <Label for="agency-route-departure">{{ t("departure") }}</Label>
+            <NativeSelect
+              id="agency-route-departure"
+              v-model="form.villeDepartId"
+              data-testid="agency-route-departure"
+              :disabled="Boolean(editing)"
+            >
+              <NativeSelectOption value="">{{ t("chooseCity") }}</NativeSelectOption>
+              <NativeSelectOption v-for="city in activeCities" :key="city.id" :value="city.id">{{
+                city.nom
+              }}</NativeSelectOption>
+            </NativeSelect>
+          </div>
+          <div class="flex flex-col gap-2">
+            <Label for="agency-route-arrival">{{ t("arrival") }}</Label>
+            <NativeSelect
+              id="agency-route-arrival"
+              v-model="form.villeArriveeId"
+              data-testid="agency-route-arrival"
+              :disabled="Boolean(editing)"
+            >
+              <NativeSelectOption value="">{{ t("chooseCity") }}</NativeSelectOption>
+              <NativeSelectOption v-for="city in activeCities" :key="city.id" :value="city.id">{{
+                city.nom
+              }}</NativeSelectOption>
+            </NativeSelect>
+          </div>
+          <div class="flex flex-col gap-2">
+            <Label for="agency-route-rate">{{ t("rate") }}</Label>
+            <Input
+              id="agency-route-rate"
+              v-model="form.taux"
+              data-testid="agency-route-rate"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+            />
+            <p v-if="form.villeDepartId && form.villeDepartId === form.villeArriveeId" class="text-xs text-destructive">
+              {{ t("differentCities") }}
+            </p>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" :disabled="pending" @click="closeForm">{{ t("cancel") }}</Button>
+          <Button data-testid="agency-route-submit" :disabled="pending || formInvalid" @click="submit">{{
+            t("save")
+          }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <AlertDialog
+      :open="Boolean(deleting)"
+      @update:open="
+        value => {
+          if (!value) deleting = null
+        }
+      "
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{{ t("deleteTitle") }}</AlertDialogTitle>
+          <AlertDialogDescription>{{ t("deleteHelp") }}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel :disabled="pending">{{ t("cancel") }}</AlertDialogCancel>
+          <Button variant="destructive" :disabled="pending" @click="confirmDelete">{{ t("delete") }}</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  </div>
+</template>
+
+<i18n lang="json">
+{
+  "en": {
+    "help": "Configure a percentage for each directed travel-agency route.",
+    "paymentRule": "The shop city is the departure; the customer explicitly chooses the arrival. Full payment remains required.",
+    "create": "New route",
+    "empty": "No agency route is configured.",
+    "inactive": "Inactive",
+    "edit": "Edit",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "delete": "Delete",
+    "createTitle": "New agency route",
+    "editTitle": "Edit agency route",
+    "formHelp": "The percentage applies to the products of each shop using this route.",
+    "departure": "Departure city",
+    "arrival": "Arrival city",
+    "chooseCity": "Choose a city…",
+    "rate": "Percentage (%)",
+    "differentCities": "Departure and arrival must be different.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "created": "Route created.",
+    "updated": "Route updated.",
+    "activated": "Route activated.",
+    "deactivated": "Route deactivated.",
+    "deleted": "Route deleted.",
+    "deleteTitle": "Delete this route?",
+    "deleteHelp": "Past orders keep their frozen rate. A referenced route must be deactivated instead."
+  },
+  "fr": {
+    "help": "Paramétrez un pourcentage pour chaque trajet directionnel d’expédition en agence.",
+    "paymentRule": "La ville de la boutique est le départ ; le client choisit explicitement l’arrivée. Le paiement complet reste obligatoire.",
+    "create": "Nouveau trajet",
+    "empty": "Aucun trajet agence n’est paramétré.",
+    "inactive": "Inactif",
+    "edit": "Modifier",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "delete": "Supprimer",
+    "createTitle": "Nouveau trajet agence",
+    "editTitle": "Modifier le trajet agence",
+    "formHelp": "Le pourcentage s’applique aux produits de chaque boutique utilisant ce trajet.",
+    "departure": "Ville de départ",
+    "arrival": "Ville d’arrivée",
+    "chooseCity": "Choisissez une ville…",
+    "rate": "Pourcentage (%)",
+    "differentCities": "Le départ et l’arrivée doivent être différents.",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "created": "Trajet créé.",
+    "updated": "Trajet modifié.",
+    "activated": "Trajet activé.",
+    "deactivated": "Trajet désactivé.",
+    "deleted": "Trajet supprimé.",
+    "deleteTitle": "Supprimer ce trajet ?",
+    "deleteHelp": "Les anciennes commandes conservent leur taux. Un trajet déjà utilisé doit plutôt être désactivé."
+  }
+}
+</i18n>

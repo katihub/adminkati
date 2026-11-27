@@ -34,6 +34,9 @@
       "deliveryFees": {
         "label": "Delivery fees"
       },
+      "agencyRouteFees": {
+        "label": "Agency route fees"
+      },
       "localities": {
         "label": "Cities and districts"
       },
@@ -608,7 +611,7 @@
     },
     "deliveryFees": {
       "help": "Configure fixed Kati Express and shop-delivery fees for each neighbourhood. The customer sees the fee as soon as they select their neighbourhood. Pickup at the shop is always free.",
-      "agencyRule": "Travel-agency shipping is calculated automatically at 10% of the order's product value and requires full payment at checkout.",
+      "agencyRule": "Travel-agency percentages are configured in the dedicated Agency route fees interface.",
       "create": "New tariff",
       "addMode": "Other mode",
       "empty": "No neighbourhoods are configured. Add a city and its neighbourhoods in Localities first.",
@@ -623,7 +626,7 @@
       "delete": "Delete",
       "createTitle": "New delivery tariff",
       "editTitle": "{district}, {city} · {mode}",
-      "formHelp": "The fee applies to each shop delivered in the selected neighbourhood and mode. Agency shipping uses the automatic 10% order fee.",
+      "formHelp": "The fee applies to each shop delivered in the selected neighbourhood and mode.",
       "district": "Neighbourhood",
       "chooseDistrict": "Choose a neighbourhood…",
       "mode": "Delivery mode",
@@ -1139,6 +1142,15 @@
       }
     },
     "gateway": {
+      "operators": {
+        "title": "Payment operators",
+        "help": "The direction can suspend new payment requests without interrupting transactions already in progress.",
+        "orange": "Orange Money",
+        "mtn": "MTN MoMo",
+        "active": "Available for new payments",
+        "inactive": "Suspended for new payments",
+        "saved": "Operator availability updated."
+      },
       "status": {
         "title": "Kratospay",
         "ready": "Ready to collect",

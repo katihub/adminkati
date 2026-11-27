@@ -2,7 +2,7 @@ import type { LocalityCity } from "@/types/api/localities"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query"
 import { apiQueryKeys } from "@/utils/api-query-keys"
 
-/** Fixed-price modes; agency shipping is calculated as 10% of the order value. */
+/** Fixed-price local delivery modes. Agency routes use their own percentage grid. */
 export type DeliveryMode = "katihub" | "vendeur"
 
 export interface DeliveryFee {

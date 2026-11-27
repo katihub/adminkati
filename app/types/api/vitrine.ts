@@ -4,7 +4,7 @@
  * (`src/vitrine/vitrine.dto.ts:65-66`) and the `bannieres_emplacement_connu` constraint
  * (`sql/vitrine.sql:139-142`) in nowtech-backend.
  */
-export type EmplacementBanniere = "principal" | "promo" | "pub_accueil"
+export type EmplacementBanniere = "principal" | "promo" | "media_accueil" | "pub_accueil"
 
 /** Announcement displayed in the scrolling storefront strip. */
 export interface AnnonceAdmin {

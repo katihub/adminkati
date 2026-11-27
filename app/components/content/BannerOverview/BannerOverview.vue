@@ -8,13 +8,14 @@ const counts = computed(() => ({
   active: banners.filter(banner => banner.active).length,
   principal: banners.filter(banner => banner.emplacement === "principal").length,
   promo: banners.filter(banner => banner.emplacement === "promo").length,
+  media: banners.filter(banner => banner.emplacement === "media_accueil").length,
   ads: banners.filter(banner => banner.emplacement === "pub_accueil").length,
   mobile: banners.filter(banner => banner.url_mobile).length,
 }))
 </script>
 <template>
   <dl
-    class="grid grid-cols-2 gap-3 py-4 sm:grid-cols-3 xl:grid-cols-6"
+    class="grid grid-cols-2 gap-3 py-4 sm:grid-cols-3 xl:grid-cols-7"
     :aria-label="t('label')"
     data-testid="banner-overview"
   >
@@ -34,6 +35,7 @@ const counts = computed(() => ({
     "active": "Published",
     "principal": "Main carousel",
     "promo": "Promotional carousel",
+    "media": "Home media strip",
     "ads": "Home advertising",
     "mobile": "Mobile artwork"
   },
@@ -43,6 +45,7 @@ const counts = computed(() => ({
     "active": "Publiées",
     "principal": "Carrousel principal",
     "promo": "Carrousel promotionnel",
+    "media": "Zone médias d’accueil",
     "ads": "Publicités d’accueil",
     "mobile": "Visuels mobiles dédiés"
   }

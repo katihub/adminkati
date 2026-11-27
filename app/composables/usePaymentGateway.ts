@@ -1,4 +1,10 @@
-import type { PaymentAttemptState, PaymentAttemptsPage, PaymentGatewayCertification } from "@/types/api/payment-gateway"
+import type {
+  PaymentAttemptState,
+  PaymentAttemptsPage,
+  PaymentGatewayCertification,
+  PaymentOperator,
+  PaymentOperatorSettings,
+} from "@/types/api/payment-gateway"
 import type { MaybeRefOrGetter } from "vue"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query"
 import { computed, toValue } from "vue"
@@ -35,5 +41,23 @@ export function useCheckPaymentAttempt() {
         { method: "POST" },
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: apiQueryKeys.paymentGateway.all }),
+  })
+}
+
+export function usePaymentOperators() {
+  const apiFetch = useApiFetch()
+  return useQuery<PaymentOperatorSettings>({
+    queryKey: apiQueryKeys.paymentGateway.operators,
+    queryFn: () => apiFetch("/paiements/operateurs"),
+  })
+}
+
+export function useUpdatePaymentOperator() {
+  const apiWrite = useApiWrite()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ operateur, actif }: { operateur: PaymentOperator; actif: boolean }) =>
+      apiWrite(`/paiements/operateurs/${operateur}`, { method: "PUT", body: { operateur, actif } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: apiQueryKeys.paymentGateway.operators }),
   })
 }

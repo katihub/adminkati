@@ -36,6 +36,7 @@ const focusSchema = z
 export const BANNIERE_EMPLACEMENTS = [
   "principal",
   "promo",
+  "media_accueil",
   "pub_accueil",
 ] as const satisfies readonly EmplacementBanniere[]
 

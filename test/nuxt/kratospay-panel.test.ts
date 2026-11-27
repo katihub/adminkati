@@ -16,6 +16,7 @@ describe("payment gateway (direction)", () => {
   it("shows the configuration, the waiting attempts, and checks one with Kratospay", async () => {
     const queries: Array<Record<string, unknown>> = []
     const checked: string[] = []
+    const operatorUpdates: unknown[] = []
     cleanups = [
       registerEndpoint("/api/v1/paiements/kratospay/certification", {
         method: "GET",
@@ -48,6 +49,17 @@ describe("payment gateway (direction)", () => {
           }
         },
       }),
+      registerEndpoint("/api/v1/paiements/operateurs", {
+        method: "GET",
+        handler: () => ({ operateurs: { orange: true, mtn: false } }),
+      }),
+      registerEndpoint("/api/v1/paiements/operateurs/mtn", {
+        method: "PUT",
+        handler: async event => {
+          operatorUpdates.push(await readBody(event))
+          return { operateur: "mtn", actif: true }
+        },
+      }),
       registerEndpoint("/api/v1/paiements/kratospay/transactions/KM1/consultation", {
         method: "POST",
         handler: () => {
@@ -56,18 +68,51 @@ describe("payment gateway (direction)", () => {
         },
       }),
     ]
+    useNuxtApp().$queryClient.setQueryData(["v1", "moi"], { roles: ["direction"] })
     const wrapper = await mountSuspended(PaymentGatewayWorkspace)
     await vi.waitFor(() => expect(wrapper.find("[data-testid='gateway-attempt-KM1']").exists()).toBe(true))
     expect(queries[0]).toMatchObject({ etat: "attente" })
     expect(wrapper.get("[data-testid='gateway-ready']").text()).toBe("Incomplete configuration")
     expect(wrapper.text()).toContain("consultation du statut non configurée")
     expect(wrapper.get("[data-testid='gateway-attempt-KM1']").text()).toContain("Order CM-1")
+    await vi.waitFor(() => expect(wrapper.find("[data-testid='gateway-operator-mtn']").exists()).toBe(true))
+    await wrapper.get("[data-testid='gateway-operator-mtn']").trigger("click")
+    await vi.waitFor(() => expect(operatorUpdates).toEqual([{ operateur: "mtn", actif: true }]))
 
     await wrapper.get("[data-testid='gateway-check-KM1']").trigger("click")
     await vi.waitFor(() => expect(checked).toEqual(["KM1"]))
 
     await wrapper.get("[data-testid='gateway-state-echec']").trigger("click")
     await vi.waitFor(() => expect(queries.at(-1)).toMatchObject({ etat: "echec" }))
+  })
+
+  it("keeps operator switches hidden from the manager", async () => {
+    cleanups = [
+      registerEndpoint("/api/v1/paiements/kratospay/certification", {
+        method: "GET",
+        handler: () => ({
+          pret: true,
+          base: null,
+          environnement: null,
+          notificationsSignees: true,
+          consultationStatut: true,
+          erreurs: [],
+        }),
+      }),
+      registerEndpoint("/api/v1/paiements/kratospay/transactions", {
+        method: "GET",
+        handler: () => ({ compteurs: { attente: 0, echec: 0, reussis: 0 }, elements: [] }),
+      }),
+      registerEndpoint("/api/v1/paiements/operateurs", {
+        method: "GET",
+        handler: () => ({ operateurs: { orange: true, mtn: true } }),
+      }),
+    ]
+    useNuxtApp().$queryClient.setQueryData(["v1", "moi"], { roles: ["gestionnaire"] })
+    const wrapper = await mountSuspended(PaymentGatewayWorkspace)
+    await vi.waitFor(() => expect(wrapper.text()).toContain("Orange Money"))
+    expect(wrapper.find("[data-testid='gateway-operator-orange']").exists()).toBe(false)
+    expect(wrapper.find("[data-testid='gateway-operator-mtn']").exists()).toBe(false)
   })
 })
 

@@ -19,6 +19,7 @@ const marketplaceOperations = ["v1", "marketplace", "operations"] as const
 const marketplaceModeration = ["v1", "marketplace", "moderation"] as const
 const marketplaceCategories = ["v1", "marketplace", "categories"] as const
 const deliveryFees = ["v1", "marketplace", "livraison", "tarifs"] as const
+const agencyRouteFees = ["v1", "marketplace", "livraison", "tarifs-agence"] as const
 const localities = ["v1", "marketplace", "localites"] as const
 const shopAgents = ["v1", "marketplace", "expeditions", "agents-boutiques"] as const
 const verifiedOffers = ["v1", "marketplace", "moderation", "offres-publiees"] as const
@@ -120,6 +121,10 @@ export const apiQueryKeys = {
     all: deliveryFees,
     admin: [...deliveryFees, "administration"] as const,
   },
+  agencyRouteFees: {
+    all: agencyRouteFees,
+    admin: [...agencyRouteFees, "administration"] as const,
+  },
   localities: {
     all: localities,
     admin: [...localities, "administration"] as const,
@@ -196,6 +201,7 @@ export const apiQueryKeys = {
   paymentGateway: {
     all: paymentGateway,
     certification: [...paymentGateway, "certification"] as const,
+    operators: [...paymentGateway, "operators"] as const,
     attempts: (state: string) => [...paymentGateway, "transactions", state] as const,
   },
 } as const

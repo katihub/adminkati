@@ -150,10 +150,18 @@ describe("administration governance", () => {
       { ...base, id: 2, active: false, url_mobile: "https://example.test/mobile.webp" },
       { ...base, id: 3, emplacement: "promo" },
       { ...base, id: 4, emplacement: "pub_accueil", active: false, url_mobile: "https://example.test/ad-mobile.webp" },
+      { ...base, id: 5, emplacement: "media_accueil" },
     ]
     const wrapper = await mountSuspended(BannerOverview, { props: { banners, isPending: false, error: null } })
     wrappers.push(wrapper)
-    for (const [metric, expected] of Object.entries({ total: 4, active: 2, principal: 2, promo: 1, mobile: 2 })) {
+    for (const [metric, expected] of Object.entries({
+      total: 5,
+      active: 3,
+      principal: 2,
+      promo: 1,
+      media: 1,
+      mobile: 2,
+    })) {
       expect(wrapper.get(`[data-testid='banner-overview-${metric}']`).text()).toMatch(new RegExp(`\\b${expected}\\b`))
     }
   })
@@ -166,7 +174,7 @@ describe("administration governance", () => {
     async state => {
       const wrapper = await mountSuspended(BannerOverview, { props: { banners: [], ...state } })
       wrappers.push(wrapper)
-      for (const metric of ["total", "active", "principal", "promo", "mobile"]) {
+      for (const metric of ["total", "active", "principal", "promo", "media", "mobile"]) {
         const count = wrapper.find(`[data-testid='banner-overview-${metric}']`)
         expect(count.exists() ? count.text() : "").not.toMatch(/\b0\b/)
       }

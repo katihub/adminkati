@@ -1,10 +1,19 @@
+<!-- fallow-ignore-file complexity -- one declarative gateway screen with certification, operator switches and contract diagnostics -->
 <script setup lang="ts">
 import type { PaymentAttempt, PaymentAttemptState } from "@/types/api/payment-gateway"
+import type { PaymentOperator } from "@/types/api/payment-gateway"
 import { computed, ref } from "vue"
 import { toast } from "vue-sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { useCheckPaymentAttempt, usePaymentAttempts } from "@/composables/usePaymentGateway"
+import { Switch } from "@/components/ui/switch"
+import {
+  useCheckPaymentAttempt,
+  usePaymentAttempts,
+  usePaymentOperators,
+  useUpdatePaymentOperator,
+} from "@/composables/usePaymentGateway"
+import { canMoveMoney } from "@/utils/administration"
 import { apiErrorText } from "@/utils/api-error"
 
 /* THE PAYMENT GATEWAY, FOR THE DIRECTION. Kratospay's configuration, then the
@@ -15,11 +24,25 @@ const { t, locale } = useI18n()
 const state = ref<PaymentAttemptState>("attente")
 const attempts = usePaymentAttempts(state)
 const check = useCheckPaymentAttempt()
+const operators = usePaymentOperators()
+const updateOperator = useUpdatePaymentOperator()
+const session = useCachedSession()
+const canEditOperators = computed(() => canMoveMoney(session.value?.roles))
 const checking = ref<string | null>(null)
 const money = computed(() => new Intl.NumberFormat(locale.value))
 const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeStyle: "short" }))
 const states: PaymentAttemptState[] = ["attente", "echec", "tous"]
+const paymentOperators: PaymentOperator[] = ["orange", "mtn"]
 const waiting = (attempt: PaymentAttempt) => attempt.statut === "CREATED" || attempt.statut === "PENDING"
+
+async function toggleOperator(operateur: PaymentOperator, actif: boolean) {
+  try {
+    await updateOperator.mutateAsync({ operateur, actif })
+    toast.success(t("operations.gateway.operators.saved"))
+  } catch (cause) {
+    toast.error(apiErrorText(cause, t))
+  }
+}
 
 async function verify(attempt: PaymentAttempt) {
   checking.value = attempt.transId
@@ -42,6 +65,42 @@ async function verify(attempt: PaymentAttempt) {
     data-testid="operations-payment-gateway-workspace"
   >
     <OperationsGatewayStatus />
+    <section class="rounded-lg border border-border bg-card p-5" data-testid="gateway-operator-settings">
+      <h3 class="font-heading font-semibold">{{ t("operations.gateway.operators.title") }}</h3>
+      <p class="mt-1 text-sm text-muted-foreground">{{ t("operations.gateway.operators.help") }}</p>
+      <div v-if="operators.isPending.value" class="mt-4 h-16 animate-pulse rounded-lg bg-muted" />
+      <ApiErrorCard
+        v-else-if="operators.error.value"
+        class="mt-4"
+        :error="operators.error.value"
+        @retry="operators.refetch()"
+      />
+      <div v-else class="mt-4 grid gap-3 sm:grid-cols-2">
+        <label
+          v-for="operator in paymentOperators"
+          :key="operator"
+          class="flex items-center justify-between rounded-lg border p-4"
+        >
+          <span>
+            <strong class="block">{{ t(`operations.gateway.operators.${operator}`) }}</strong>
+            <small class="text-muted-foreground">{{
+              t(
+                operators.data.value?.operateurs[operator]
+                  ? "operations.gateway.operators.active"
+                  : "operations.gateway.operators.inactive",
+              )
+            }}</small>
+          </span>
+          <Switch
+            v-if="canEditOperators"
+            :model-value="operators.data.value?.operateurs[operator] ?? false"
+            :disabled="updateOperator.isPending.value"
+            :data-testid="`gateway-operator-${operator}`"
+            @update:model-value="toggleOperator(operator, $event)"
+          />
+        </label>
+      </div>
+    </section>
     <section class="space-y-3">
       <div class="flex flex-wrap items-center gap-2">
         <button

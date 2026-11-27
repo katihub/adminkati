@@ -137,6 +137,8 @@
         "promo": "KatiMarket header campaigns",
         "principalHint": "The large carousel at the top of the home page. Its artwork must be wider than it is tall.",
         "promoHint": "The campaign cards in the KatiMarket home header. Add, remove, and reorder campaigns freely. Portrait or square artwork is recommended.",
+        "media_accueil": "Home media strip",
+        "media_accueilHint": "The compact visual strip below promotions. The file is shown as-is, without a title or button added by the site. Horizontal artwork is recommended (about 1200 × 480 px).",
         "pub_accueil": "KatiMarket home advert",
         "pub_accueilHint": "The KatiMarket home page advert, in the right-hand column. A portrait artwork is best (about 600 × 750 px). The first active banner of this placement is shown."
       },
@@ -235,7 +237,7 @@
         },
         "artwork": {
           "dropzoneLabel": "Drop an image or click to upload",
-          "dropzoneHint": "JPEG, PNG, or WebP",
+          "dropzoneHint": "JPEG, PNG, WebP, or GIF",
           "addMobile": "Add phone artwork",
           "dimensions": "{width} × {height} px",
           "replaceLarge": "Replace the large artwork",
@@ -243,7 +245,7 @@
           "removeMobile": "Remove the phone artwork",
           "mobileRemoved": "The phone artwork will be removed when you save.",
           "undoRemove": "Keep it",
-          "unsupportedFormat": "Choose a JPEG, PNG, or WebP image.",
+          "unsupportedFormat": "Choose a JPEG, PNG, WebP, or GIF image.",
           "measureFailed": "Could not read this image. Try a different file.",
           "sizeWarning": "This file is over 15 MB and may be slow to upload.",
           "largeNotLandscape": "A main banner must be wider than it is tall. Put a square or portrait artwork in Promo.",

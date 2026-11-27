@@ -34,6 +34,7 @@
         "disputes": "Litiges",
         "katiExpress": "Kati Express",
         "deliveryFees": "Tarifs de livraison",
+        "agencyRouteFees": "Tarifs agence par trajet",
         "localities": "Villes et quartiers",
         "orderServices": "Services après-vente",
         "refusedLines": "Articles refusés",

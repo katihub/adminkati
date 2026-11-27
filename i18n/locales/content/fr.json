@@ -137,6 +137,8 @@
         "promo": "Campagnes du header KatiMarket",
         "principalHint": "Le grand carrousel en tête de l'accueil. Son visuel doit être plus large que haut.",
         "promoHint": "Les cartes du header de l'accueil KatiMarket. Ajoutez, retirez et réordonnez librement les campagnes. Format vertical ou carré conseillé.",
+        "media_accueil": "Zone médias d’accueil",
+        "media_accueilHint": "La bande visuelle compacte sous les promotions. Le fichier est affiché tel quel, sans titre ni bouton ajouté par le site. Format horizontal conseillé (environ 1200 × 480 px).",
         "pub_accueil": "Pub accueil KatiMarket",
         "pub_accueilHint": "La publicité de l'accueil KatiMarket, dans la colonne de droite. Format vertical conseillé (environ 600 × 750 px). La première bannière active de cet emplacement est affichée."
       },
@@ -235,7 +237,7 @@
         },
         "artwork": {
           "dropzoneLabel": "Déposez une image ou cliquez pour la choisir",
-          "dropzoneHint": "JPEG, PNG ou WebP",
+          "dropzoneHint": "JPEG, PNG, WebP ou GIF",
           "addMobile": "Ajouter un visuel mobile",
           "dimensions": "{width} × {height} px",
           "replaceLarge": "Remplacer le visuel large",
@@ -243,7 +245,7 @@
           "removeMobile": "Retirer le visuel mobile",
           "mobileRemoved": "Le visuel mobile sera retiré à l'enregistrement.",
           "undoRemove": "Le garder",
-          "unsupportedFormat": "Choisissez une image JPEG, PNG ou WebP.",
+          "unsupportedFormat": "Choisissez une image JPEG, PNG, WebP ou GIF.",
           "measureFailed": "Impossible de lire cette image. Essayez un autre fichier.",
           "sizeWarning": "Ce fichier dépasse 15 Mo et pourrait être lent à téléverser.",
           "largeNotLandscape": "Une bannière principale doit être plus large que haute. Placez un visuel carré ou vertical en Promo.",

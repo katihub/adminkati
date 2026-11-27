@@ -24,3 +24,8 @@ export interface PaymentAttemptsPage {
   compteurs: { attente: number; echec: number; reussis: number }
   elements: PaymentAttempt[]
 }
+
+export type PaymentOperator = "orange" | "mtn"
+export interface PaymentOperatorSettings {
+  operateurs: Record<PaymentOperator, boolean>
+}

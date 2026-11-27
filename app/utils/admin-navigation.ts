@@ -223,6 +223,15 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         query: { tab: "delivery-fees" },
       },
       {
+        id: "agency-route-fees",
+        labelKey: "admin.navigation.items.agencyRouteFees",
+        to: "/operations?tab=agency-route-fees",
+        routeNames: ["operations"],
+        icon: "ph:signpost",
+        roles: ["direction", "gestionnaire"],
+        query: { tab: "agency-route-fees" },
+      },
+      {
         id: "localities",
         labelKey: "admin.navigation.items.localities",
         to: "/operations?tab=localities",

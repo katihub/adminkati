@@ -26,6 +26,11 @@ describe("validateBannerArtwork", () => {
     expect(validateBannerArtwork("promo", { width: 800, height: 800 }, null)).toEqual([])
   })
 
+  it("uses the wide frame for the media-only home strip", () => {
+    expect(bannerFrameClass("media_accueil")).toContain("21/9")
+    expect(validateBannerArtwork("media_accueil", landscapeLarge, null)).toEqual([])
+  })
+
   it("flags a mobile artwork exactly as wide as the large one, since the backend rule is width >= large.width", () => {
     const equalWidthMobile = { width: landscapeLarge.width, height: 900 }
 
