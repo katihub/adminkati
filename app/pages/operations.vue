@@ -20,6 +20,7 @@ const QUERY_TABS = [
   "focal-shops",
   "focal-points",
   "payment-gateway",
+  "marketplace-advertising",
   "customer-requests",
   "kati-review",
   "kati-express",
@@ -264,6 +265,12 @@ const ALL_TABS = computed(() => [
     testid: "operations-tab-payment-gateway",
   },
   {
+    value: "marketplace-advertising",
+    label: t("operations.tabs.marketplaceAdvertising.label"),
+    icon: "ph:megaphone",
+    testid: "operations-tab-marketplace-advertising",
+  },
+  {
     value: "seller-finance",
     label: t("admin.navigation.items.sellerFinance"),
     icon: "ph:wallet",
@@ -352,6 +359,7 @@ useHead({
     <OperationsFocalShopsWorkspace v-else-if="activeTab === 'focal-shops'" />
     <OperationsFocalPointsWorkspace v-else-if="activeTab === 'focal-points'" />
     <OperationsPaymentGatewayWorkspace v-else-if="activeTab === 'payment-gateway'" />
+    <OperationsMarketplaceAdvertisingWorkspace v-else-if="activeTab === 'marketplace-advertising'" />
     <OperationsCustomerRequestsWorkspace v-else-if="activeTab === 'customer-requests'" />
     <OperationsKatiReviewWorkspace v-else-if="activeTab === 'kati-review'" />
     <OperationsKatiExpressWorkspace v-else-if="activeTab === 'kati-express'" />

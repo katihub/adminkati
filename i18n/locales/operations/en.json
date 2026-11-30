@@ -79,8 +79,46 @@
       "paymentGateway": {
         "label": "Payment gateway"
       },
+      "marketplaceAdvertising": {
+        "label": "Marketplace advertising"
+      },
       "productChecks": {
         "label": "Products to check"
+      }
+    },
+    "advertising": {
+      "settings": "Pricing and limits",
+      "enabled": "Allow new campaigns",
+      "dailyPrice": "Price per product per day (XAF)",
+      "minimum": "Minimum products",
+      "maximum": "Maximum products",
+      "homeLimit": "Products shown on home",
+      "save": "Save settings",
+      "saved": "Advertising settings saved.",
+      "empty": "No advertising campaign.",
+      "days": "day(s)",
+      "suspend": "Suspend",
+      "reactivate": "Reactivate",
+      "suspended": "Campaign suspended.",
+      "reactivated": "Campaign reactivated.",
+      "suspensionReason": "Suspension reason",
+      "refundQuestion": "Fully refund this campaign?",
+      "refund": "Refund",
+      "amount": "XAF {amount}",
+      "metrics": {
+        "actives": "Active",
+        "programmees": "Scheduled",
+        "attentePaiement": "Awaiting payment",
+        "revenue": "Collected amount"
+      },
+      "status": {
+        "en_attente_paiement": "Awaiting payment",
+        "programmee": "Scheduled",
+        "active": "Active",
+        "terminee": "Ended",
+        "suspendue": "Suspended",
+        "annulee": "Cancelled",
+        "remboursee": "Refunded"
       }
     },
     "common": {

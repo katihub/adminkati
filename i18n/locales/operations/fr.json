@@ -79,8 +79,46 @@
       "paymentGateway": {
         "label": "Passerelle de paiement"
       },
+      "marketplaceAdvertising": {
+        "label": "Publicités marketplace"
+      },
       "productChecks": {
         "label": "Produits à contrôler"
+      }
+    },
+    "advertising": {
+      "settings": "Tarification et limites",
+      "enabled": "Nouvelles campagnes autorisées",
+      "dailyPrice": "Prix par produit et par jour (FCFA)",
+      "minimum": "Minimum de produits",
+      "maximum": "Maximum de produits",
+      "homeLimit": "Produits affichés à l'accueil",
+      "save": "Enregistrer les paramètres",
+      "saved": "Paramètres publicitaires enregistrés.",
+      "empty": "Aucune campagne publicitaire.",
+      "days": "jour(s)",
+      "suspend": "Suspendre",
+      "reactivate": "Réactiver",
+      "suspended": "Campagne suspendue.",
+      "reactivated": "Campagne réactivée.",
+      "suspensionReason": "Motif de la suspension",
+      "refundQuestion": "Rembourser intégralement cette campagne ?",
+      "refund": "Remboursement",
+      "amount": "{amount} FCFA",
+      "metrics": {
+        "actives": "Actives",
+        "programmees": "Programmées",
+        "attentePaiement": "En attente de paiement",
+        "revenue": "Montant encaissé"
+      },
+      "status": {
+        "en_attente_paiement": "En attente de paiement",
+        "programmee": "Programmée",
+        "active": "Active",
+        "terminee": "Terminée",
+        "suspendue": "Suspendue",
+        "annulee": "Annulée",
+        "remboursee": "Remboursée"
       }
     },
     "common": {
