@@ -317,6 +317,9 @@ export default defineNuxtConfig({
     zodVersion: "v4",
   },
   security: {
+    // Les bundles Nuxt sont versionnes par leur nom de fichier ; un hash SRI
+    // obsolete apres un redeploiement bloque toute l'hydratation de l'admin.
+    sri: false,
     headers: {
       contentSecurityPolicy: {
         // `blob:` sert les APERÇUS LOCAUX, jamais une image distante : en
