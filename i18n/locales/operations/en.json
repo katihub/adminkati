@@ -1207,12 +1207,17 @@
           "PENDING": "Waiting",
           "SUCCESSFUL": "Collected",
           "FAILED": "Refused",
-          "EXPIRED": "Expired"
+          "EXPIRED": "Expired",
+          "UNRECOVERABLE": "Unrecoverable"
         }
+      },
+      "verification": {
+        "count": "{count} checks",
+        "next": "next: {date}"
       },
       "states": {
         "attente": "Waiting ({count})",
-        "echec": "Refused ({count})",
+        "echec": "Failures ({count})",
         "tous": "All"
       },
       "empty": "No payment attempt here.",

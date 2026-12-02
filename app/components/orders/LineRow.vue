@@ -22,7 +22,7 @@ const runtimeConfig = useRuntimeConfig()
 const session = useCachedSession()
 const canViewProduct = computed(() => {
   const roles = session.value?.roles ?? []
-  return isAdministration(roles) || roles.includes("comptoir")
+  return line.produitId !== null && (isAdministration(roles) || roles.includes("comptoir"))
 })
 
 /** Client-only, best-effort — the order line itself carries no image, only a
@@ -50,7 +50,7 @@ function formatPrice(value: number | null | undefined) {
 <template>
   <TableRow data-testid="orders-detail-line" class="hover:bg-muted/40 transition-colors">
     <TableCell class="w-14 px-2 whitespace-nowrap font-mono text-xs text-muted-foreground">
-      {{ line.produitId }}
+      {{ line.referenceProduit ?? line.produitId ?? "—" }}
     </TableCell>
     <TableCell class="relative min-w-0 max-w-[200px] px-2 py-3">
       <div class="flex items-center gap-2.5">

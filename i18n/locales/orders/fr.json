@@ -224,6 +224,24 @@
       "paye": "Payé",
       "rembourse": "Remboursé"
     },
+    "paymentSummary": {
+      "non_demande": "Paiement non commencé",
+      "en_cours": "Paiement en cours",
+      "acompte_paye": "Acompte payé",
+      "partiellement_paye": "Partiellement payé",
+      "paye": "Payé",
+      "echoue": "Paiement refusé",
+      "rembourse": "Remboursé"
+    },
+    "paymentAttempt": {
+      "cree": "Demande de paiement créée",
+      "en_attente": "Confirmation Mobile Money en attente",
+      "reussi": "Paiement confirmé",
+      "refuse": "Paiement refusé",
+      "annule": "Paiement annulé",
+      "expire": "Demande expirée",
+      "echoue": "Paiement en échec"
+    },
     "filterBar": {
       "searchLabel": "Recherche",
       "searchOperatorContains": "contient",

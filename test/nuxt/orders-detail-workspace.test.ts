@@ -53,6 +53,7 @@ function makeOrder(overrides: Partial<CommandeListItem> = {}): CommandeListItem 
   return {
     id: "commande-1",
     reference: "NT-000042",
+    origine: "nowtech",
     statut: "soumise",
     modeRemise: "retrait",
     modePaiementSouhaite: "especes_comptoir",
@@ -281,6 +282,54 @@ describe("orders detail workspace", () => {
     expect(paymentStatus.text()).toContain("Not paid")
     expect(paymentStatus.text()).toContain("45,000")
     expect(paymentStatus.text()).toContain("125,000")
+
+    wrapper.unmount()
+  })
+
+  it("renders marketplace products and the latest failed payment attempt", async () => {
+    const order = makeOrder({
+      origine: "marketplace",
+      lignes: [
+        {
+          ...makeOrder().lignes[0]!,
+          produitId: null,
+          referenceProduit: "SKU-MARCHAND-1",
+          slug: "offre-uuid",
+          nomCapture: "Téléphone · Boutique Akwa",
+        },
+      ],
+      paiement: {
+        etatGlobal: "echoue",
+        mode: "acompte",
+        total: 125_000,
+        duMaintenant: 25_000,
+        recu: 0,
+        resteAPayer: 125_000,
+        payeLe: null,
+        peutReessayer: true,
+        derniereTentative: {
+          transId: "KM-REFUS",
+          statut: "refuse",
+          raisonCode: "refuse",
+          messagePublic: "Le paiement a été refusé. Vous pouvez réessayer.",
+          montant: 25_000,
+          operateur: "orange_money_cm",
+          telephoneMasque: "••••••233",
+          demandeeLe: "2026-12-01T08:00:00.000Z",
+        },
+      },
+    })
+    seedOrders([order])
+    seedOrderDetail(order)
+
+    const wrapper = await mountSuspended(OrdersPage, { route: `/orders?order=${order.reference}` })
+    await flushPromises()
+
+    expect(wrapper.get("[data-testid='orders-detail-line']").text()).toContain("Téléphone")
+    expect(wrapper.find("[data-testid='orders-detail-line-product-link']").exists()).toBe(false)
+    const paymentStatus = wrapper.get("[data-testid='orders-detail-payment-status']")
+    expect(paymentStatus.text()).toContain("Payment declined")
+    expect(paymentStatus.text()).toContain("••••••233")
 
     wrapper.unmount()
   })

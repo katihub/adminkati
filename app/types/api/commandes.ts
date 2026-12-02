@@ -38,6 +38,36 @@ export interface CommandeAnnuairePage {
 
 /** Mirrors `prisma/schema.prisma:381-387` in the backend. */
 export type StatutPaiement = "en_attente" | "paye" | "rembourse"
+export type OrigineCommande = "nowtech" | "marketplace"
+export type EtatPaiementCommande =
+  | "non_demande"
+  | "en_cours"
+  | "acompte_paye"
+  | "partiellement_paye"
+  | "paye"
+  | "echoue"
+  | "rembourse"
+
+export interface ResumePaiementCommande {
+  etatGlobal: EtatPaiementCommande
+  mode: "acompte" | "complet" | null
+  total: number
+  duMaintenant: number
+  recu: number
+  resteAPayer: number
+  payeLe: string | null
+  peutReessayer: boolean
+  derniereTentative: {
+    transId: string
+    statut: "cree" | "en_attente" | "reussi" | "refuse" | "annule" | "expire" | "echoue"
+    raisonCode: string | null
+    messagePublic: string | null
+    montant: number
+    operateur: string | null
+    telephoneMasque: string | null
+    demandeeLe: string
+  } | null
+}
 
 /** Mirrors `prisma/schema.prisma:397-409` in the backend. */
 export type MotifCloture =
@@ -68,7 +98,8 @@ export type StatutLigneCommande =
 export interface CommandeLigneEquipe {
   id: string
   rang: number
-  produitId: number
+  produitId: number | null
+  referenceProduit?: string | null
   slug: string
   nomCapture: string
   quantite: number
@@ -85,6 +116,7 @@ export interface CommandeLigneEquipe {
 export interface CommandeListItem {
   id: string
   reference: string
+  origine?: OrigineCommande
   statut: StatutCommande
   modeRemise: ModeRemise
   modePaiementSouhaite: ModePaiementSouhaite
@@ -103,6 +135,7 @@ export interface CommandeListItem {
   resteAPayer?: number
   /** Financier-only (`direction`/`comptoir`) — absent entirely, not `null`, for `preparation`. */
   statutPaiement?: StatutPaiement
+  paiement?: ResumePaiementCommande | null
   /** Financier-only (`direction`/`comptoir`) — absent entirely, not `null`, for `preparation`. */
   clientNom?: string | null
   /** Financier-only (`direction`/`comptoir`) — absent entirely, not `null`, for `preparation`. */
@@ -138,6 +171,7 @@ export interface CommandeLivreur {
 export interface CommandeAnnuaireItem {
   id: string
   reference: string
+  origine?: OrigineCommande
   statut: StatutCommande
   modeRemise: ModeRemise
   modePaiementSouhaite: ModePaiementSouhaite

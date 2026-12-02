@@ -12,11 +12,14 @@ export type PaymentAttemptState = "attente" | "echec" | "tous"
 
 export interface PaymentAttempt {
   transId: string
-  statut: "CREATED" | "PENDING" | "SUCCESSFUL" | "FAILED" | "EXPIRED"
+  statut: "CREATED" | "PENDING" | "SUCCESSFUL" | "FAILED" | "EXPIRED" | "UNRECOVERABLE"
   montant: number
   operateur: string | null
   telephone: string | null
   demandeLe: string
+  derniereVerificationLe: string | null
+  prochaineVerificationLe: string | null
+  tentativesVerification: number
   objet: { type: "commande" | "versement" | "livraison"; reference: string | null }
 }
 

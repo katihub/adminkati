@@ -1207,12 +1207,17 @@
           "PENDING": "En attente",
           "SUCCESSFUL": "Encaissée",
           "FAILED": "Refusée",
-          "EXPIRED": "Expirée"
+          "EXPIRED": "Expirée",
+          "UNRECOVERABLE": "Irrécupérable"
         }
+      },
+      "verification": {
+        "count": "{count} vérifications",
+        "next": "prochaine : {date}"
       },
       "states": {
         "attente": "En attente ({count})",
-        "echec": "Refusées ({count})",
+        "echec": "Échecs ({count})",
         "tous": "Toutes"
       },
       "empty": "Aucune tentative de paiement ici.",

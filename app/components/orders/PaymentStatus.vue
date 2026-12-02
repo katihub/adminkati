@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { CommandeDetail } from "@/types/api/commandes"
 import { computed } from "vue"
+import OrderPaymentAttempt from "@/components/orders/OrderPaymentAttempt.vue"
+import OrderPaymentBalance from "@/components/orders/OrderPaymentBalance.vue"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { formatMontant } from "@/utils/money"
 import { PAYMENT_STATUS_TONE } from "@/utils/payment-status"
 
@@ -17,15 +18,7 @@ const emit = defineEmits<{
 
 const { locale, t } = useI18n()
 const total = computed(() => order.totalFacturableTtc ?? order.totalFermeTtc ?? order.totalEstimeTtc)
-
-const balanceTone = computed(() => {
-  const hasRemaining = (order.resteAPayer ?? 0) > 0
-  return {
-    box: hasRemaining ? "bg-amber-500/10" : "bg-success/10",
-    label: hasRemaining ? "text-amber-700 dark:text-amber-400" : "text-success",
-    amount: hasRemaining ? "text-amber-600 dark:text-amber-400" : "text-success",
-  }
-})
+const paymentLabel = computed(() => (order.paiement ? t(`orders.paymentSummary.${order.paiement.etatGlobal}`) : null))
 </script>
 
 <template>
@@ -44,50 +37,23 @@ const balanceTone = computed(() => {
         </h3>
       </div>
       <Badge
-        v-if="order.statutPaiement"
-        :data-status="order.statutPaiement"
+        v-if="order.paiement || order.statutPaiement"
+        :data-status="order.paiement?.etatGlobal ?? order.statutPaiement"
         class="border-0! rounded-full px-2.5 py-0.5 text-xs font-semibold"
-        :class="PAYMENT_STATUS_TONE[order.statutPaiement]"
+        :class="PAYMENT_STATUS_TONE[order.statutPaiement ?? 'en_attente']"
       >
-        {{ t(`orders.paymentStatus.${order.statutPaiement}`) }}
+        {{ paymentLabel ?? t(`orders.paymentStatus.${order.statutPaiement}`) }}
       </Badge>
     </div>
 
-    <!-- Reste à Payer Callout Block without borders -->
-    <div
+    <OrderPaymentAttempt v-if="order.paiement?.derniereTentative" :attempt="order.paiement.derniereTentative" />
+
+    <OrderPaymentBalance
       v-if="order.resteAPayer !== undefined"
-      class="rounded-xl p-4 flex items-center justify-between gap-3 transition-colors"
-      :class="balanceTone.box"
-    >
-      <div>
-        <span class="text-xs font-medium block" :class="balanceTone.label">
-          {{ t("orders.detail.remaining") }}
-        </span>
-        <span class="font-heading text-xl font-bold font-mono tracking-tight" :class="balanceTone.amount">
-          {{ formatMontant(order.resteAPayer, locale).affiche }}
-        </span>
-      </div>
-
-      <Button
-        v-if="canCollect && order.resteAPayer > 0"
-        type="button"
-        size="sm"
-        class="h-8 rounded-lg bg-amber-500 hover:bg-amber-600 text-black font-semibold text-xs shadow-none px-3.5 flex items-center gap-1.5 transition-all"
-        data-testid="orders-detail-payment-collect-button"
-        @click="emit('collect')"
-      >
-        <Icon name="ph:hand-coins" size="15" aria-hidden="true" />
-        <span>{{ t("orders.detail.collect") }}</span>
-      </Button>
-
-      <span
-        v-else-if="order.resteAPayer === 0"
-        class="inline-flex items-center gap-1 rounded-full bg-success/20 px-2.5 py-0.5 text-xs font-semibold text-success"
-      >
-        <Icon name="ph:check-circle-fill" size="14" aria-hidden="true" />
-        <span>{{ t("orders.detail.settled") }}</span>
-      </span>
-    </div>
+      :remaining="order.resteAPayer"
+      :can-collect="canCollect"
+      @collect="emit('collect')"
+    />
 
     <!-- Amount Breakdown Details -->
     <dl class="space-y-2.5 text-xs sm:text-sm">

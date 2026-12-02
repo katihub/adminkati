@@ -141,6 +141,17 @@ async function verify(attempt: PaymentAttempt) {
               >{{ attempt.transId }} · {{ [attempt.telephone, attempt.operateur].filter(Boolean).join(" · ") }} ·
               {{ date.format(new Date(attempt.demandeLe)) }}</span
             >
+            <span v-if="attempt.tentativesVerification" class="block text-xs text-muted-foreground">
+              {{ t("operations.gateway.verification.count", { count: attempt.tentativesVerification }) }}
+              <template v-if="attempt.prochaineVerificationLe">
+                ·
+                {{
+                  t("operations.gateway.verification.next", {
+                    date: date.format(new Date(attempt.prochaineVerificationLe)),
+                  })
+                }}
+              </template>
+            </span>
           </span>
           <span class="text-left md:text-right">
             <strong class="block">{{

@@ -224,6 +224,24 @@
       "paye": "Paid",
       "rembourse": "Refunded"
     },
+    "paymentSummary": {
+      "non_demande": "Payment not started",
+      "en_cours": "Payment pending",
+      "acompte_paye": "Deposit paid",
+      "partiellement_paye": "Partially paid",
+      "paye": "Paid",
+      "echoue": "Payment declined",
+      "rembourse": "Refunded"
+    },
+    "paymentAttempt": {
+      "cree": "Payment request created",
+      "en_attente": "Waiting for Mobile Money confirmation",
+      "reussi": "Payment confirmed",
+      "refuse": "Payment declined",
+      "annule": "Payment cancelled",
+      "expire": "Payment request expired",
+      "echoue": "Payment failed"
+    },
     "filterBar": {
       "searchLabel": "Search",
       "searchOperatorContains": "contains",

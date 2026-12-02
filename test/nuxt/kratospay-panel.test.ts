@@ -34,7 +34,7 @@ describe("payment gateway (direction)", () => {
         handler: event => {
           queries.push(getQuery(event))
           return {
-            compteurs: { attente: 1, echec: 0, reussis: 4 },
+            compteurs: { attente: 1, echec: 1, reussis: 4 },
             elements: [
               {
                 transId: "KM1",
@@ -43,7 +43,22 @@ describe("payment gateway (direction)", () => {
                 operateur: "orange",
                 telephone: "690112233",
                 demandeLe: "2026-10-28T10:00:00.000Z",
+                derniereVerificationLe: "2026-10-28T10:02:00.000Z",
+                prochaineVerificationLe: "2026-10-28T10:07:00.000Z",
+                tentativesVerification: 3,
                 objet: { type: "commande", reference: "CM-1" },
+              },
+              {
+                transId: "KM2",
+                statut: "UNRECOVERABLE",
+                montant: 25000,
+                operateur: "mtn",
+                telephone: "670112233",
+                demandeLe: "2026-10-27T09:00:00.000Z",
+                derniereVerificationLe: "2026-10-28T09:01:00.000Z",
+                prochaineVerificationLe: null,
+                tentativesVerification: 24,
+                objet: { type: "commande", reference: "CM-2" },
               },
             ],
           }
@@ -75,6 +90,9 @@ describe("payment gateway (direction)", () => {
     expect(wrapper.get("[data-testid='gateway-ready']").text()).toBe("Incomplete configuration")
     expect(wrapper.text()).toContain("consultation du statut non configurée")
     expect(wrapper.get("[data-testid='gateway-attempt-KM1']").text()).toContain("Order CM-1")
+    expect(wrapper.get("[data-testid='gateway-attempt-KM1']").text()).toContain("3 checks")
+    expect(wrapper.get("[data-testid='gateway-attempt-KM2']").text()).toContain("Unrecoverable")
+    expect(wrapper.find("[data-testid='gateway-check-KM2']").exists()).toBe(false)
     await vi.waitFor(() => expect(wrapper.find("[data-testid='gateway-operator-mtn']").exists()).toBe(true))
     await wrapper.get("[data-testid='gateway-operator-mtn']").trigger("click")
     await vi.waitFor(() => expect(operatorUpdates).toEqual([{ operateur: "mtn", actif: true }]))
