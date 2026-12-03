@@ -1,6 +1,9 @@
 export interface AdvertisingSettings {
   actif: boolean
+  standardActif: boolean
+  premiumActif: boolean
   prixParOffreJourFcfa: number
+  prixPremiumParOffreJourFcfa: number
   minimumOffres: number
   maximumOffres: number
   maximumAfficheesAccueil: number
@@ -8,6 +11,7 @@ export interface AdvertisingSettings {
 
 export interface AdvertisingCampaign {
   id: string
+  pack: "standard" | "premium"
   statut: string
   statutAffiche: string
   dateDebut: string

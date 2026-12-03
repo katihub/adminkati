@@ -8,6 +8,8 @@ Les réglages initiaux sont : 1 000 FCFA par offre et par jour, entre 1 et 10 of
 
 ## Comportements livrés
 
+- Les vendeurs choisissent un pack Standard (diffusion sur KatiMarket) ou Premium (KatiMarket et réseaux sociaux gérés par l’équipe KatiMarket). La Direction règle séparément leur disponibilité et leur prix journalier.
+- Le pack Premium n’automatise pas la publication sur les réseaux sociaux : son affichage dans l’administration rappelle à l’équipe cette prestation à réaliser.
 - Le tarif et les limites applicables sont figés dans chaque campagne à sa création.
 - Les dates sont des jours civils en heure du Cameroun ; la date de fin est inclusive.
 - Une campagne reste en attente jusqu'à la confirmation KratosPay, puis devient automatiquement programmée ou active selon sa date de début.

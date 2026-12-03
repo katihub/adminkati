@@ -29,7 +29,10 @@ const metrics = computed(() => {
 })
 const form = reactive<AdvertisingSettings>({
   actif: true,
+  standardActif: true,
+  premiumActif: true,
   prixParOffreJourFcfa: 1000,
+  prixPremiumParOffreJourFcfa: 2000,
   minimumOffres: 1,
   maximumOffres: 10,
   maximumAfficheesAccueil: 12,
@@ -89,20 +92,57 @@ async function reactivate(id: string) {
       </div>
       <section class="rounded-lg border bg-card p-5">
         <h3 class="font-heading font-semibold">{{ t("operations.advertising.settings") }}</h3>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <label class="text-sm"
             ><span class="block text-muted-foreground">{{ t("operations.advertising.enabled") }}</span
             ><input v-model="form.actif" type="checkbox" :disabled="!canEdit" class="mt-3 size-5"
           /></label>
-          <label class="text-sm"
-            ><span class="block text-muted-foreground">{{ t("operations.advertising.dailyPrice") }}</span
-            ><input
-              v-model.number="form.prixParOffreJourFcfa"
-              type="number"
-              min="1"
-              :disabled="!canEdit"
-              class="mt-1 h-10 w-full rounded-md border bg-background px-3"
-          /></label>
+          <div class="rounded-lg border bg-muted/30 p-4 text-sm">
+            <strong class="block">{{ t("operations.advertising.standard.title") }}</strong>
+            <p class="mt-1 text-xs text-muted-foreground">{{ t("operations.advertising.standard.description") }}</p>
+            <label class="mt-3 flex items-center gap-2"
+              ><input
+                v-model="form.standardActif"
+                data-testid="advertising-standard-enabled"
+                type="checkbox"
+                :disabled="!canEdit"
+                class="size-5"
+              />
+              <span>{{ t("operations.advertising.packEnabled") }}</span></label
+            ><label class="mt-3 block"
+              ><span class="block text-muted-foreground">{{ t("operations.advertising.dailyPrice") }}</span
+              ><input
+                v-model.number="form.prixParOffreJourFcfa"
+                data-testid="advertising-standard-price"
+                type="number"
+                min="1"
+                :disabled="!canEdit"
+                class="mt-1 h-10 w-full rounded-md border bg-background px-3"
+            /></label>
+          </div>
+          <div class="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
+            <strong class="block">{{ t("operations.advertising.premium.title") }}</strong>
+            <p class="mt-1 text-xs text-muted-foreground">{{ t("operations.advertising.premium.description") }}</p>
+            <label class="mt-3 flex items-center gap-2"
+              ><input
+                v-model="form.premiumActif"
+                data-testid="advertising-premium-enabled"
+                type="checkbox"
+                :disabled="!canEdit"
+                class="size-5"
+              />
+              <span>{{ t("operations.advertising.packEnabled") }}</span></label
+            ><label class="mt-3 block"
+              ><span class="block text-muted-foreground">{{ t("operations.advertising.dailyPrice") }}</span
+              ><input
+                v-model.number="form.prixPremiumParOffreJourFcfa"
+                data-testid="advertising-premium-price"
+                type="number"
+                min="1"
+                :disabled="!canEdit"
+                class="mt-1 h-10 w-full rounded-md border bg-background px-3"
+            /></label>
+          </div>
           <label class="text-sm"
             ><span class="block text-muted-foreground">{{ t("operations.advertising.minimum") }}</span
             ><input
@@ -134,9 +174,14 @@ async function reactivate(id: string) {
               class="mt-1 h-10 w-full rounded-md border bg-background px-3"
           /></label>
         </div>
-        <Button v-if="canEdit" class="mt-4" :disabled="actions.settings.isPending.value" @click="save">{{
-          t("operations.advertising.save")
-        }}</Button>
+        <Button
+          v-if="canEdit"
+          data-testid="advertising-save"
+          class="mt-4"
+          :disabled="actions.settings.isPending.value"
+          @click="save"
+          >{{ t("operations.advertising.save") }}</Button
+        >
       </section>
       <EmptyStateCard
         v-if="!query.isPending.value && !query.data.value?.campagnes.length"
@@ -151,6 +196,8 @@ async function reactivate(id: string) {
         >
           <div>
             <strong>{{ campaign.boutique.nom }}</strong>
+            <p class="font-medium text-primary">{{ t(`operations.advertising.${campaign.pack}.title`) }}</p>
+            <p class="text-muted-foreground">{{ t(`operations.advertising.${campaign.pack}.description`) }}</p>
             <p class="text-muted-foreground">{{ campaign.offres.map(item => item.offre.produit.nom).join(", ") }}</p>
             <small
               >{{ date.format(new Date(campaign.dateDebut)) }} – {{ date.format(new Date(campaign.dateFin)) }} ·

@@ -89,7 +89,16 @@
     "advertising": {
       "settings": "Pricing and limits",
       "enabled": "Allow new campaigns",
+      "packEnabled": "Pack available to sellers",
       "dailyPrice": "Price per product per day (XAF)",
+      "standard": {
+        "title": "Standard Pack",
+        "description": "Sponsored products are promoted on the KatiMarket platform."
+      },
+      "premium": {
+        "title": "Premium Pack",
+        "description": "Promotion on KatiMarket and on social networks managed by the KatiMarket team."
+      },
       "minimum": "Minimum products",
       "maximum": "Maximum products",
       "homeLimit": "Products shown on home",

@@ -89,7 +89,16 @@
     "advertising": {
       "settings": "Tarification et limites",
       "enabled": "Nouvelles campagnes autorisées",
+      "packEnabled": "Pack disponible pour les vendeurs",
       "dailyPrice": "Prix par produit et par jour (FCFA)",
+      "standard": {
+        "title": "Pack Standard",
+        "description": "Diffusion des produits sponsorisés sur la plateforme KatiMarket."
+      },
+      "premium": {
+        "title": "Pack Premium",
+        "description": "Diffusion sur KatiMarket et sur les réseaux sociaux gérés par l’équipe KatiMarket."
+      },
       "minimum": "Minimum de produits",
       "maximum": "Maximum de produits",
       "homeLimit": "Produits affichés à l'accueil",

@@ -50,7 +50,7 @@ export type EtatPaiementCommande =
 
 export interface ResumePaiementCommande {
   etatGlobal: EtatPaiementCommande
-  mode: "acompte" | "complet" | null
+  mode: "acompte" | "complet" | "livraison" | null
   total: number
   duMaintenant: number
   recu: number
