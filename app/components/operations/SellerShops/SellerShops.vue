@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import type { SellerReviewDetail } from "@/types/api/marketplace-moderation"
-const { seller, canViewFinance = false } = defineProps<{ seller: SellerReviewDetail; canViewFinance?: boolean }>()
+const {
+  seller,
+  canViewFinance = false,
+  canDeleteMembers = false,
+} = defineProps<{
+  seller: SellerReviewDetail
+  canViewFinance?: boolean
+  canDeleteMembers?: boolean
+}>()
 const { t } = useI18n({ useScope: "local" })
 function shopCities(shop: SellerReviewDetail["boutiques"][number]) {
   return [...new Set([shop.ville, ...(shop.villesLivraison ?? [])].filter(Boolean))].join(", ") || "—"
@@ -60,7 +68,12 @@ function shopFields(shop: SellerReviewDetail["boutiques"][number]) {
           <dd>{{ value }}</dd>
         </div>
       </dl>
-      <OperationsShopMembers :members="shop.membres" />
+      <OperationsShopMembers
+        :members="shop.membres"
+        :seller-id="seller.id"
+        :shop-id="shop.id"
+        :can-delete="canDeleteMembers"
+      />
       <div v-if="canViewFinance" class="flex flex-wrap gap-4 text-sm font-semibold text-primary">
         <NuxtLinkLocale
           :to="{ path: '/operations', query: { tab: 'marketplace-offers', boutique: shop.id } }"

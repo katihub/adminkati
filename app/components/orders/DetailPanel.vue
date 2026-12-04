@@ -110,7 +110,7 @@ function confirmLivreur() {
 </script>
 
 <template>
-  <article data-testid="orders-detail-content">
+  <article class="min-w-0" data-testid="orders-detail-content">
     <OrdersDetailHeader :order="order">
       <template #actions>
         <Button type="button" variant="outline" data-testid="orders-detail-export-trigger" @click="exportOpen = true">

@@ -28,6 +28,7 @@ import { canWithdrawSellerApplication, isSellerFileApprovable } from "@/utils/se
 const route = useRoute()
 const session = useCachedSession()
 const isDirection = computed(() => isAdministration(session.value?.roles))
+const canDeleteShopMembers = computed(() => session.value?.roles.includes("direction") === true)
 const { t } = useI18n()
 /* The tab, the search and the page live in the address (12 November 2026): a reload or a shared link
    lands on the same list. Changing the tab or the search goes back to the first page. */
@@ -413,7 +414,11 @@ async function decideApplication(decision: "approuve" | "modification_demandee" 
                 :document-labels="documentLabelsByType"
               />
 
-              <OperationsSellerShops :seller="detailQuery.data.value" :can-view-finance="isDirection" />
+              <OperationsSellerShops
+                :seller="detailQuery.data.value"
+                :can-view-finance="isDirection"
+                :can-delete-members="canDeleteShopMembers"
+              />
             </div>
 
             <section class="h-fit rounded-lg border border-border bg-card p-4 xl:sticky xl:top-24">

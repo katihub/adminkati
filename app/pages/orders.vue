@@ -274,7 +274,11 @@ useHead({
         />
       </div>
 
-      <div class="min-h-96 overflow-y-auto bg-muted/35 lg:h-full lg:min-h-0" data-testid="orders-detail-panel">
+      <div
+        class="min-h-96 overflow-y-auto bg-muted/35 lg:h-full lg:min-h-0"
+        :class="effectiveReference !== null ? 'overflow-x-scroll' : 'overflow-x-hidden'"
+        data-testid="orders-detail-panel"
+      >
         <div
           v-if="listError && effectiveReference === null"
           class="flex h-full items-center justify-center p-6 text-center"
@@ -292,7 +296,7 @@ useHead({
           <EmptyStateCard icon="ph:cursor-click" :text="t('orders.page.empty')" />
         </div>
         <OrdersDetailSkeleton v-else-if="isOrderPending" :label="t('orders.page.loading')" />
-        <OrdersDetailPanel v-else-if="selectedOrder" :order="selectedOrder" />
+        <OrdersDetailPanel v-else-if="selectedOrder" :order="selectedOrder" class="min-w-[720px]" />
       </div>
     </div>
 

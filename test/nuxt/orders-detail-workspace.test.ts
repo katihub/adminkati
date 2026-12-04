@@ -136,6 +136,8 @@ describe("orders detail workspace", () => {
     expect(wrapper.get("[data-testid='orders-detail-header-reference']").text()).toBe(order.reference)
     expect(wrapper.get("[data-testid='orders-detail-line']").text()).toContain(order.lignes[0]?.nomCapture)
     expect(wrapper.get("[data-testid='orders-detail-total']").text()).toContain("125,000")
+    expect(wrapper.get("[data-testid='orders-detail-panel']").classes()).toContain("overflow-x-scroll")
+    expect(wrapper.get("[data-testid='orders-detail-content']").classes()).toContain("min-w-[720px]")
 
     wrapper.unmount()
   })
