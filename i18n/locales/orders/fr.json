@@ -36,7 +36,18 @@
     },
     "listPanel": {
       "empty": "Aucune commande",
-      "itemCount": "{count} articles"
+      "itemCount": "{count} articles",
+      "customerUnavailable": "Client non renseigné",
+      "columns": {
+        "reference": "Référence",
+        "customer": "Client",
+        "items": "Articles",
+        "fulfilment": "Remise",
+        "payment": "Paiement",
+        "amount": "Montant",
+        "status": "Statut",
+        "date": "Date"
+      }
     },
     "detail": {
       "customerUnavailable": "Détails client indisponibles",
@@ -71,6 +82,7 @@
       "totalPayment": "Total à payer",
       "customerInfoTitle": "Client",
       "name": "Nom",
+      "email": "Adresse e-mail",
       "phone": "Téléphone",
       "deliveryInfoTitle": "Livraison",
       "deliveryAddress": "Adresse",

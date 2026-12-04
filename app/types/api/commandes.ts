@@ -138,6 +138,7 @@ export interface CommandeListItem {
   paiement?: ResumePaiementCommande | null
   /** Financier-only (`direction`/`comptoir`) — absent entirely, not `null`, for `preparation`. */
   clientNom?: string | null
+  clientCourriel?: string | null
   /** Financier-only (`direction`/`comptoir`) — absent entirely, not `null`, for `preparation`. */
   clientTelephone?: string | null
 

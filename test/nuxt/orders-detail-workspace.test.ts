@@ -140,6 +140,44 @@ describe("orders detail workspace", () => {
     wrapper.unmount()
   })
 
+  it("shows the customer's personal details from the order", async () => {
+    const order = makeOrder({
+      clientNom: "Awa Ngono",
+      clientTelephone: "+237 677 000 000",
+      clientCourriel: "awa.ngono@example.cm",
+    } as Partial<CommandeListItem>)
+    seedOrders([order])
+    seedOrderDetail(order)
+
+    const wrapper = await mountSuspended(OrdersPage, { route: `/orders?order=${order.reference}` })
+    await flushPromises()
+
+    expect(wrapper.get("[data-testid='orders-detail-customer']").text()).toBe("Awa Ngono")
+    expect(wrapper.get("[data-testid='orders-detail-phone']").text()).toContain("+237 677 000 000")
+    expect(wrapper.get("[data-testid='orders-detail-email']").text()).toBe("awa.ngono@example.cm")
+    expect(wrapper.get("[data-testid='orders-detail-email']").attributes("href")).toBe("mailto:awa.ngono@example.cm")
+
+    wrapper.unmount()
+  })
+
+  it("keeps available contact details visible when the customer name is missing", async () => {
+    const order = makeOrder({
+      clientNom: null,
+      clientTelephone: null,
+      clientCourriel: "invite@example.cm",
+    } as Partial<CommandeListItem>)
+    seedOrders([order])
+    seedOrderDetail(order)
+
+    const wrapper = await mountSuspended(OrdersPage, { route: `/orders?order=${order.reference}` })
+    await flushPromises()
+
+    expect(wrapper.find("[data-testid='orders-detail-customer-empty']").exists()).toBe(false)
+    expect(wrapper.get("[data-testid='orders-detail-email']").text()).toBe("invite@example.cm")
+
+    wrapper.unmount()
+  })
+
   it("renders a preparation-role detail without financier-only fields", async () => {
     const source = makeOrder()
     const {

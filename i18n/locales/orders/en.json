@@ -36,7 +36,18 @@
     },
     "listPanel": {
       "empty": "No orders",
-      "itemCount": "{count} items"
+      "itemCount": "{count} items",
+      "customerUnavailable": "Customer unavailable",
+      "columns": {
+        "reference": "Reference",
+        "customer": "Customer",
+        "items": "Items",
+        "fulfilment": "Fulfilment",
+        "payment": "Payment",
+        "amount": "Amount",
+        "status": "Status",
+        "date": "Date"
+      }
     },
     "detail": {
       "customerUnavailable": "Customer details unavailable",
@@ -71,6 +82,7 @@
       "totalPayment": "Total payment",
       "customerInfoTitle": "Customer Information",
       "name": "Name",
+      "email": "Email address",
       "phone": "Phone",
       "deliveryInfoTitle": "Delivery",
       "deliveryAddress": "Address",

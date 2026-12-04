@@ -46,6 +46,15 @@ const showDelivery = computed(
     Boolean(order.livreur),
 )
 
+const hasCustomerDetails = computed(
+  () =>
+    Boolean(order.clientNom) ||
+    Boolean(order.clientCourriel) ||
+    Boolean(order.clientTelephone) ||
+    Boolean(adresse.value) ||
+    Boolean(order.telephoneLivraison),
+)
+
 const affecteLe = computed(() => (order.livreurAffecteLe ? formatDateCourte(order.livreurAffecteLe, locale.value) : ""))
 </script>
 
@@ -60,7 +69,7 @@ const affecteLe = computed(() => (order.livreurAffecteLe ? formatDateCourte(orde
       </h3>
     </div>
 
-    <Empty v-if="!order.clientNom" class="p-6" data-testid="orders-detail-customer-empty">
+    <Empty v-if="!hasCustomerDetails" class="p-6" data-testid="orders-detail-customer-empty">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <PhUserCircleMinus :size="24" aria-hidden="true" />
@@ -77,10 +86,23 @@ const affecteLe = computed(() => (order.livreurAffecteLe ? formatDateCourte(orde
               {{ t("orders.detail.name") }}
             </dt>
             <dd
+              v-if="order.clientNom"
               class="font-semibold text-sm sm:text-base text-foreground truncate"
               data-testid="orders-detail-customer"
             >
               {{ order.clientNom }}
+            </dd>
+            <dt v-if="order.clientCourriel" class="sr-only">
+              {{ t("orders.detail.email") }}
+            </dt>
+            <dd v-if="order.clientCourriel" class="mt-1 truncate text-xs text-muted-foreground">
+              <a
+                :href="`mailto:${order.clientCourriel}`"
+                class="hover:text-primary hover:underline"
+                data-testid="orders-detail-email"
+              >
+                {{ order.clientCourriel }}
+              </a>
             </dd>
             <dt class="sr-only">
               {{ t("orders.detail.phone") }}

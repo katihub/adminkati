@@ -259,10 +259,10 @@ useHead({
 
     <div
       v-if="activeTab === 'orders'"
-      class="grid min-h-0 w-full flex-1 grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card shadow-xs lg:grid-cols-[320px_minmax(0,1fr)]"
+      class="grid min-h-0 w-full flex-1 grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card shadow-xs xl:grid-cols-[minmax(620px,1.12fr)_minmax(440px,0.88fr)]"
     >
       <div
-        class="h-56 overflow-hidden border-b border-border bg-card lg:h-full lg:border-r lg:border-b-0"
+        class="h-[28rem] overflow-hidden border-b border-border bg-card xl:h-full xl:border-r xl:border-b-0"
         data-testid="orders-workspace-sidebar"
       >
         <OrdersListPanel

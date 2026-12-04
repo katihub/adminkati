@@ -54,6 +54,17 @@ describe("orders list panel", () => {
     const wrapper = await mountSuspended(OrdersListPanel, { props: { filters } })
     await flushPromises()
 
+    expect(wrapper.find("[data-testid='orders-table']").exists()).toBe(true)
+    expect(wrapper.findAll("[data-testid='orders-table-head']").map(node => node.text())).toEqual([
+      "Reference",
+      "Customer",
+      "Items",
+      "Fulfilment",
+      "Payment",
+      "Amount",
+      "Status",
+      "Date",
+    ])
     expect(wrapper.findAll("[data-testid='orders-list-item']")).toHaveLength(2)
     expect(wrapper.findAll("[data-testid='orders-list-item-reference']").map(node => node.text())).toEqual([
       firstOrder.reference,
