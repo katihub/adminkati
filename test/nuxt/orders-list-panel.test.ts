@@ -4,6 +4,7 @@ import { flushPromises } from "@vue/test-utils"
 import { getQuery } from "h3"
 import { afterEach, describe, expect, it } from "vitest"
 import OrdersListPanel from "@/components/orders/ListPanel.vue"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 const firstOrder: CommandeListItem = {
   id: "commande-1",
@@ -55,6 +56,7 @@ describe("orders list panel", () => {
     await flushPromises()
 
     expect(wrapper.find("[data-testid='orders-table']").exists()).toBe(true)
+    expect(wrapper.getComponent(ScrollArea).props("horizontal")).toBe(true)
     expect(wrapper.findAll("[data-testid='orders-table-head']").map(node => node.text())).toEqual([
       "Reference",
       "Customer",

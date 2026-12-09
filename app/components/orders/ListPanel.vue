@@ -96,7 +96,7 @@ watch(activeFilters, () => {
       @select="updateStatus"
     /> -->
 
-    <ScrollArea ref="scrollAreaRef" data-testid="orders-list-scroll-area" class="flex-1 min-h-0 p-0!">
+    <ScrollArea ref="scrollAreaRef" data-testid="orders-list-scroll-area" horizontal class="flex-1 min-h-0 p-0!">
       <div v-if="isPending" class="flex p-3 flex-col gap-2">
         <Skeleton v-for="n in 9" :key="n" data-testid="orders-list-skeleton" class="h-14 w-full shrink-0 rounded-2xl" />
       </div>
