@@ -2,6 +2,8 @@ import type {
   PaymentAttemptState,
   PaymentAttemptsPage,
   PaymentGatewayCertification,
+  PaymentIntegrator,
+  PaymentIntegratorSettings,
   PaymentOperator,
   PaymentOperatorSettings,
 } from "@/types/api/payment-gateway"
@@ -10,14 +12,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query"
 import { computed, toValue } from "vue"
 import { apiQueryKeys } from "@/utils/api-query-keys"
 
-const BASE = "/paiements/kratospay"
+const BASE = "/paiements"
 
-/** What the direction sees of the Kratospay configuration, never the key. */
+/** The legacy Kratospay certification endpoint never returns its credentials. */
 export function usePaymentGatewayCertification() {
   const apiFetch = useApiFetch()
   return useQuery<PaymentGatewayCertification>({
     queryKey: apiQueryKeys.paymentGateway.certification,
-    queryFn: () => apiFetch(`${BASE}/certification`),
+    queryFn: () => apiFetch(`${BASE}/kratospay/certification`),
   })
 }
 
@@ -30,7 +32,7 @@ export function usePaymentAttempts(state: MaybeRefOrGetter<PaymentAttemptState>)
   })
 }
 
-/** Asks Kratospay where an attempt stands, and applies the answer. */
+/** Asks the attempt's original provider for its status, and applies the answer. */
 export function useCheckPaymentAttempt() {
   const apiWrite = useApiWrite()
   const queryClient = useQueryClient()
@@ -59,5 +61,25 @@ export function useUpdatePaymentOperator() {
     mutationFn: ({ operateur, actif }: { operateur: PaymentOperator; actif: boolean }) =>
       apiWrite(`/paiements/operateurs/${operateur}`, { method: "PUT", body: { operateur, actif } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: apiQueryKeys.paymentGateway.operators }),
+  })
+}
+
+export function usePaymentIntegrators() {
+  const apiFetch = useApiFetch()
+  return useQuery<PaymentIntegratorSettings>({
+    queryKey: apiQueryKeys.paymentGateway.integrators,
+    queryFn: () => apiFetch("/paiements/integrateurs"),
+  })
+}
+
+export function useUpdatePaymentIntegrators() {
+  const apiWrite = useApiWrite()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (settings: {
+      fournisseurParDefaut: PaymentIntegrator
+      fournisseurs: PaymentIntegratorSettings["fournisseurs"]
+    }) => apiWrite<PaymentIntegratorSettings>("/paiements/integrateurs", { method: "PUT", body: settings }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: apiQueryKeys.paymentGateway.integrators }),
   })
 }

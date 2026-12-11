@@ -12,6 +12,7 @@ export type PaymentAttemptState = "attente" | "echec" | "tous"
 
 export interface PaymentAttempt {
   transId: string
+  fournisseur?: string
   statut: "CREATED" | "PENDING" | "SUCCESSFUL" | "FAILED" | "EXPIRED" | "UNRECOVERABLE"
   montant: number
   operateur: string | null
@@ -31,4 +32,21 @@ export interface PaymentAttemptsPage {
 export type PaymentOperator = "orange" | "mtn"
 export interface PaymentOperatorSettings {
   operateurs: Record<PaymentOperator, boolean>
+}
+
+export type PaymentIntegrator = "keypay" | "kratospay"
+
+export interface PaymentIntegratorSettings {
+  fournisseurParDefaut: PaymentIntegrator
+  fournisseurs: Record<
+    PaymentIntegrator,
+    {
+      actif: boolean
+      pret: boolean
+      certification: {
+        erreurs: string[]
+        environnement: "production" | "test" | null
+      }
+    }
+  >
 }

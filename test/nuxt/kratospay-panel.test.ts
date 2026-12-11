@@ -13,6 +13,88 @@ afterEach(() => {
 })
 
 describe("payment gateway (direction)", () => {
+  it("shows each configured provider and its attempts, and lets direction change the active default", async () => {
+    const integratorUpdates: unknown[] = []
+    cleanups = [
+      registerEndpoint("/api/v1/paiements/integrateurs", {
+        method: "GET",
+        handler: () => ({
+          fournisseurParDefaut: "keypay",
+          fournisseurs: {
+            keypay: { actif: true, pret: true, certification: { erreurs: [], environnement: "production" } },
+            kratospay: {
+              actif: true,
+              pret: false,
+              certification: { erreurs: ["identifiants absents"], environnement: "production" },
+            },
+          },
+        }),
+      }),
+      registerEndpoint("/api/v1/paiements/integrateurs", {
+        method: "PUT",
+        handler: async event => {
+          integratorUpdates.push(await readBody(event))
+          return {
+            fournisseurParDefaut: "kratospay",
+            fournisseurs: {
+              keypay: { actif: true, pret: true, certification: { erreurs: [], environnement: "production" } },
+              kratospay: {
+                actif: true,
+                pret: false,
+                certification: { erreurs: ["identifiants absents"], environnement: "production" },
+              },
+            },
+          }
+        },
+      }),
+      registerEndpoint("/api/v1/paiements/transactions", {
+        method: "GET",
+        handler: () => ({
+          compteurs: { attente: 1, echec: 0, reussis: 0 },
+          elements: [
+            {
+              transId: "KM-KEYPAY",
+              fournisseur: "keypay",
+              statut: "PENDING",
+              montant: 15000,
+              operateur: "orange",
+              telephone: "690112233",
+              demandeLe: "2026-12-11T00:00:00.000Z",
+              derniereVerificationLe: null,
+              prochaineVerificationLe: null,
+              tentativesVerification: 0,
+              objet: { type: "commande", reference: "CM-KEYPAY" },
+            },
+          ],
+        }),
+      }),
+      registerEndpoint("/api/v1/paiements/operateurs", {
+        method: "GET",
+        handler: () => ({ operateurs: { orange: true, mtn: true } }),
+      }),
+    ]
+    useNuxtApp().$queryClient.setQueryData(["v1", "moi"], { roles: ["direction"] })
+    const wrapper = await mountSuspended(PaymentGatewayWorkspace)
+
+    await vi.waitFor(() => expect(wrapper.find("[data-testid='gateway-attempt-KM-KEYPAY']").exists()).toBe(true))
+    expect(wrapper.find("[data-testid='gateway-integrator-keypay']").exists()).toBe(true)
+    expect(wrapper.find("[data-testid='gateway-integrator-kratospay']").exists()).toBe(true)
+    expect(wrapper.get("[data-testid='gateway-attempt-KM-KEYPAY']").text()).toContain("KeyPay (production)")
+
+    await wrapper.get("[data-testid='gateway-integrator-default']").setValue("kratospay")
+    await vi.waitFor(() =>
+      expect(integratorUpdates).toEqual([
+        expect.objectContaining({
+          fournisseurParDefaut: "kratospay",
+          fournisseurs: expect.objectContaining({
+            keypay: expect.objectContaining({ actif: true }),
+            kratospay: expect.objectContaining({ actif: true }),
+          }),
+        }),
+      ]),
+    )
+  })
+
   it("shows the configuration, the waiting attempts, and checks one with Kratospay", async () => {
     const queries: Array<Record<string, unknown>> = []
     const checked: string[] = []
@@ -29,7 +111,21 @@ describe("payment gateway (direction)", () => {
           erreurs: ["consultation du statut non configurée"],
         }),
       }),
-      registerEndpoint("/api/v1/paiements/kratospay/transactions", {
+      registerEndpoint("/api/v1/paiements/integrateurs", {
+        method: "GET",
+        handler: () => ({
+          fournisseurParDefaut: "keypay",
+          fournisseurs: {
+            keypay: { actif: true, pret: true, certification: { erreurs: [], environnement: "production" } },
+            kratospay: {
+              actif: true,
+              pret: false,
+              certification: { erreurs: ["consultation du statut non configurée"], environnement: "production" },
+            },
+          },
+        }),
+      }),
+      registerEndpoint("/api/v1/paiements/transactions", {
         method: "GET",
         handler: event => {
           queries.push(getQuery(event))
@@ -38,6 +134,7 @@ describe("payment gateway (direction)", () => {
             elements: [
               {
                 transId: "KM1",
+                fournisseur: "kratospay",
                 statut: "PENDING",
                 montant: 45000,
                 operateur: "orange",
@@ -50,6 +147,7 @@ describe("payment gateway (direction)", () => {
               },
               {
                 transId: "KM2",
+                fournisseur: "kratospay",
                 statut: "UNRECOVERABLE",
                 montant: 25000,
                 operateur: "mtn",
@@ -75,7 +173,7 @@ describe("payment gateway (direction)", () => {
           return { operateur: "mtn", actif: true }
         },
       }),
-      registerEndpoint("/api/v1/paiements/kratospay/transactions/KM1/consultation", {
+      registerEndpoint("/api/v1/paiements/transactions/KM1/consultation", {
         method: "POST",
         handler: () => {
           checked.push("KM1")
@@ -90,6 +188,7 @@ describe("payment gateway (direction)", () => {
     expect(wrapper.get("[data-testid='gateway-ready']").text()).toBe("Incomplete configuration")
     expect(wrapper.text()).toContain("consultation du statut non configurée")
     expect(wrapper.get("[data-testid='gateway-attempt-KM1']").text()).toContain("Order CM-1")
+    expect(wrapper.get("[data-testid='gateway-attempt-KM1']").text()).toContain("KratosPay")
     expect(wrapper.get("[data-testid='gateway-attempt-KM1']").text()).toContain("3 checks")
     expect(wrapper.get("[data-testid='gateway-attempt-KM2']").text()).toContain("Unrecoverable")
     expect(wrapper.find("[data-testid='gateway-check-KM2']").exists()).toBe(false)

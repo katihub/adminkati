@@ -1189,6 +1189,19 @@
       }
     },
     "gateway": {
+      "integrators": {
+        "title": "Payment integrators",
+        "help": "These settings apply only to new operations. Failover is allowed only on an explicit overload signal; timeouts, HTTP 429/5xx and uncertain outcomes never trigger a switch. No KeyPay signal is confirmed yet, so automatic failover remains inactive.",
+        "payoutsLimited": "KeyPay documents MTN MoMo disbursements only. Orange payouts are rejected for this flow and are never silently routed through KratosPay.",
+        "default": "Default integrator",
+        "keypay": "KeyPay (production)",
+        "kratospay": "KratosPay",
+        "active": "Enabled for new operations",
+        "inactive": "Disabled for new operations",
+        "ready": "Server credentials available",
+        "notReady": "Server configuration incomplete",
+        "saved": "Integrator settings updated."
+      },
       "operators": {
         "title": "Payment operators",
         "help": "The direction can suspend new payment requests without interrupting transactions already in progress.",
@@ -1231,9 +1244,9 @@
       },
       "empty": "No payment attempt here.",
       "amount": "{amount} FCFA",
-      "check": "Check with Kratospay",
+      "check": "Check with payment provider",
       "collected": "Payment confirmed and collected.",
-      "checked": "Status read from Kratospay: {status}.",
+      "checked": "Status read from payment provider: {status}.",
       "object": {
         "commande": "Order {reference}",
         "versement": "Instalment {reference}",

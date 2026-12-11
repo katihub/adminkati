@@ -35,7 +35,7 @@ const legalClosure = ["v1", "marketplace", "deploiement", "cloture-juridique"] a
 const marketplacePilots = ["v1", "marketplace", "deploiement", "pilotes"] as const
 const outboundNotifications = ["v1", "notifications"] as const
 const focalPoints = ["v1", "points-focaux"] as const
-const paymentGateway = ["v1", "paiements", "kratospay"] as const
+const paymentGateway = ["v1", "paiements"] as const
 
 export const apiQueryKeys = {
   products: {
@@ -200,8 +200,9 @@ export const apiQueryKeys = {
   },
   paymentGateway: {
     all: paymentGateway,
-    certification: [...paymentGateway, "certification"] as const,
+    certification: [...paymentGateway, "kratospay", "certification"] as const,
     operators: [...paymentGateway, "operators"] as const,
+    integrators: [...paymentGateway, "integrators"] as const,
     attempts: (state: string) => [...paymentGateway, "transactions", state] as const,
   },
 } as const

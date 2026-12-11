@@ -1189,6 +1189,19 @@
       }
     },
     "gateway": {
+      "integrators": {
+        "title": "Intégrateurs de paiement",
+        "help": "Ces réglages ne concernent que les nouvelles opérations. Une bascule n’est permise que sur un signal explicite de surcharge; les délais dépassés, HTTP 429/5xx et résultats incertains ne basculent jamais. Aucun signal KeyPay n’étant confirmé, la bascule automatique reste inactive.",
+        "payoutsLimited": "KeyPay documente les décaissements en MTN MoMo uniquement. Les paiements Orange restent refusés pour ce flux; ils ne sont pas basculés silencieusement vers KratosPay.",
+        "default": "Intégrateur par défaut",
+        "keypay": "KeyPay (production)",
+        "kratospay": "KratosPay",
+        "active": "Activé pour les nouvelles opérations",
+        "inactive": "Désactivé pour les nouvelles opérations",
+        "ready": "Identifiants disponibles",
+        "notReady": "Configuration serveur incomplète",
+        "saved": "Réglages des intégrateurs mis à jour."
+      },
       "operators": {
         "title": "Opérateurs de paiement",
         "help": "La direction peut suspendre une nouvelle demande de paiement sans interrompre les transactions déjà engagées.",
@@ -1231,9 +1244,9 @@
       },
       "empty": "Aucune tentative de paiement ici.",
       "amount": "{amount} FCFA",
-      "check": "Vérifier chez Kratospay",
+      "check": "Vérifier chez l’intégrateur",
       "collected": "Paiement confirmé et encaissé.",
-      "checked": "État relu chez Kratospay : {status}.",
+      "checked": "État relu chez l’intégrateur : {status}.",
       "object": {
         "commande": "Commande {reference}",
         "versement": "Versement {reference}",
