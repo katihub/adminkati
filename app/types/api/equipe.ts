@@ -53,6 +53,7 @@ export interface TeamDirectoryPage {
 
 /** Mirrors `src/equipe/equipe.dto.ts:46-76` in the backend. */
 export interface UpdateTeamMemberInput {
+  courriel?: string
   roles?: TeamRole[]
   nom?: string
   telephone?: string | null

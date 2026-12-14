@@ -16,9 +16,16 @@ export function useTeamMutations() {
   const queryClient = useQueryClient()
 
   const invalidateTeam = () => queryClient.invalidateQueries({ queryKey: apiQueryKeys.team.all })
-  const update = useMutation<TeamMember, Error, { id: string; input: UpdateTeamMemberInput }>({
+  const update = useMutation<
+    TeamMember & { invitationEnvoyee?: boolean },
+    Error,
+    { id: string; input: UpdateTeamMemberInput }
+  >({
     mutationFn: ({ id, input }) =>
-      apiWrite<TeamMember>(`/equipe/membres/${encodeURIComponent(id)}`, { method: "PATCH", body: input }),
+      apiWrite<TeamMember & { invitationEnvoyee?: boolean }>(`/equipe/membres/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: input,
+      }),
     onSuccess: invalidateTeam,
   })
   const deactivate = useMutation<DeactivateTeamMemberResult, Error, string>({

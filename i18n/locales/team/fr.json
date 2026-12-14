@@ -78,6 +78,8 @@
       "removeRole": "Retirer {name}",
       "moreRoles": "{count} rôles supplémentaires",
       "email": "E-mail",
+      "emailChangeHint": "Une nouvelle invitation sera envoyée. L’ancien compte de connexion reste intact.",
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
       "phoneHint": "Format attendu : +237 6XX XX XX XX (espaces compris).",
       "phoneInvalid": "Numéro camerounais mobile attendu, au format +237 6XX XX XX XX.",
       "save": "Enregistrer",
@@ -146,6 +148,7 @@
       "hired": "{name} est inscrit, son invitation est partie.",
       "hiredWithoutInvitation": "{name} est inscrit, mais l’invitation n’est pas partie.",
       "updated": "Membre mis à jour.",
+      "emailChanged": "Nouvel e-mail enregistré et invitation envoyée. L’ancien compte reste intact.",
       "deactivated": "Membre désactivé.",
       "reactivated": "Membre réactivé."
     }

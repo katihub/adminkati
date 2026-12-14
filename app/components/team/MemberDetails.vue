@@ -12,6 +12,7 @@ import { buildTeamMemberUpdate } from "@/utils/team-member-update"
 const props = defineProps<{
   member: TeamMember
   allowRoleEdit: boolean
+  allowEmailChange: boolean
   pending: boolean
 }>()
 
@@ -23,6 +24,7 @@ const emit = defineEmits<{
 
 const name = defineModel<string>("name", { required: true })
 const { t } = useI18n()
+const email = ref("")
 const telephone = ref("")
 const selectedComptoirs = ref<string[]>([])
 const roles = ref<TeamRole[]>([])
@@ -47,6 +49,7 @@ const roleTestIds = {
 
 function loadMember(member: TeamMember) {
   name.value = member.nom
+  email.value = member.courriel
   telephone.value = member.telephone ?? ""
   selectedComptoirs.value = [...(member.comptoirs ?? [])]
   roles.value = [...member.roles]
@@ -63,6 +66,7 @@ function sameSet(left: readonly string[], right: readonly string[]) {
 const dirty = computed(
   () =>
     name.value !== props.member.nom ||
+    (props.allowEmailChange && email.value.trim().toLowerCase() !== props.member.courriel.toLowerCase()) ||
     telephone.value !== (props.member.telephone ?? "") ||
     !sameSet(selectedComptoirs.value, props.member.comptoirs ?? []) ||
     (props.allowRoleEdit && roles.value.join("|") !== props.member.roles.join("|")),
@@ -84,12 +88,22 @@ function moreItemsLabel(count: number) {
 
 function applySavedInput(input: UpdateTeamMemberInput) {
   name.value = input.nom ?? name.value
+  email.value = input.courriel ?? email.value
   telephone.value = input.telephone ?? ""
   selectedComptoirs.value = [...(input.comptoirs ?? [])]
 }
 
 function save() {
   if (props.pending) return
+
+  if (
+    props.allowEmailChange &&
+    email.value.trim().toLowerCase() !== props.member.courriel.toLowerCase() &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())
+  ) {
+    errorMessage.value = t("team.form.emailInvalid")
+    return
+  }
 
   // Le backend n'accepte qu'une forme (`+237 6XX XX XX XX`) ; la refuser ici
   // évite un aller-retour dont le motif serait arrivé après coup.
@@ -100,10 +114,12 @@ function save() {
 
   const input = buildTeamMemberUpdate({
     name: name.value,
+    email: email.value,
     telephone: telephone.value,
     comptoirs: selectedComptoirs.value,
     roles: roles.value,
     allowRoleEdit: props.allowRoleEdit,
+    allowEmailChange: props.allowEmailChange,
   })
 
   if (!input) {
@@ -136,12 +152,30 @@ function cancel() {
 
     <div class="mt-4 grid gap-x-6 gap-y-4 border-t border-border/70 pt-4 sm:grid-cols-2">
       <div class="min-w-0 space-y-1.5">
-        <span class="text-xs font-medium text-muted-foreground">{{ t("team.form.email") }}</span>
+        <label v-if="allowEmailChange" for="team-member-email-input" class="text-xs font-medium text-muted-foreground">
+          {{ t("team.form.email") }}
+        </label>
+        <span v-else class="text-xs font-medium text-muted-foreground">{{ t("team.form.email") }}</span>
+        <Input
+          v-if="allowEmailChange"
+          id="team-member-email-input"
+          data-testid="team-member-email-input"
+          type="email"
+          autocomplete="off"
+          :model-value="email"
+          :disabled="pending"
+          class="h-9 w-full rounded-none border-0 border-b border-dashed border-foreground/60 bg-transparent px-0 py-0 text-sm font-medium text-foreground shadow-none focus:border-solid focus:border-primary focus-visible:border-solid focus-visible:border-primary focus-visible:ring-0"
+          @update:model-value="email = String($event)"
+        />
         <p
+          v-else
           class="flex h-9 items-center border-b border-dashed border-foreground/60 px-0 text-sm text-muted-foreground"
           data-testid="team-member-email"
         >
           {{ member.courriel }}
+        </p>
+        <p v-if="allowEmailChange" class="text-xs text-muted-foreground">
+          {{ t("team.form.emailChangeHint") }}
         </p>
       </div>
       <div class="min-w-0 space-y-1.5">

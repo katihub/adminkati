@@ -6,13 +6,16 @@ describe("buildTeamMemberUpdate", () => {
     expect(
       buildTeamMemberUpdate({
         name: "  New name  ",
+        email: "  NEW@EXAMPLE.COM ",
         telephone: " 677000002 ",
         comptoirs: ["Akwa"],
         roles: ["direction", "comptoir"],
         allowRoleEdit: true,
+        allowEmailChange: true,
       }),
     ).toEqual({
       nom: "New name",
+      courriel: "new@example.com",
       telephone: "677000002",
       comptoirs: ["Akwa"],
       roles: ["direction", "comptoir"],
@@ -23,10 +26,12 @@ describe("buildTeamMemberUpdate", () => {
     expect(
       buildTeamMemberUpdate({
         name: "Member",
+        email: "member@example.com",
         telephone: "   ",
         comptoirs: [],
         roles: ["direction"],
         allowRoleEdit: false,
+        allowEmailChange: false,
       }),
     ).toEqual({
       nom: "Member",
@@ -39,11 +44,39 @@ describe("buildTeamMemberUpdate", () => {
     expect(
       buildTeamMemberUpdate({
         name: "  ",
+        email: "member@example.com",
         telephone: "677000001",
         comptoirs: ["Akwa"],
         roles: [],
         allowRoleEdit: true,
+        allowEmailChange: true,
       }),
     ).toBeNull()
+  })
+
+  it("only sends the changed email when the caller can change it", () => {
+    expect(
+      buildTeamMemberUpdate({
+        name: "Member",
+        email: "  NEW@EXAMPLE.COM ",
+        telephone: "",
+        comptoirs: [],
+        roles: ["comptoir"],
+        allowRoleEdit: false,
+        allowEmailChange: true,
+      }),
+    ).toMatchObject({ courriel: "new@example.com" })
+
+    expect(
+      buildTeamMemberUpdate({
+        name: "Member",
+        email: "new@example.com",
+        telephone: "",
+        comptoirs: [],
+        roles: ["comptoir"],
+        allowRoleEdit: false,
+        allowEmailChange: false,
+      }),
+    ).not.toHaveProperty("courriel")
   })
 })

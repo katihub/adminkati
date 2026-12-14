@@ -76,7 +76,7 @@ describe("team workspace page", () => {
     wrapper.unmount()
   })
 
-  it("lets direction edit profile details in place while keeping email read-only", async () => {
+  it("lets direction edit profile details and email in place", async () => {
     seedSession(["direction"])
     seedDirectory()
     useNuxtApp().$queryClient.setQueryData(apiQueryKeys.team.detail(memberId), member)
@@ -88,7 +88,7 @@ describe("team workspace page", () => {
     await wrapper.get("[data-testid='people-profile-title-input']").setValue("Updated member")
     await flushPromises()
 
-    expect(wrapper.find("[data-testid='team-member-email-input']").exists()).toBe(false)
+    expect(wrapper.find("[data-testid='team-member-email-input']").exists()).toBe(true)
     expect(wrapper.find("[data-testid='team-deactivate-button']").exists()).toBe(true)
 
     wrapper.unmount()
@@ -105,6 +105,7 @@ describe("team workspace page", () => {
     await flushPromises()
 
     expect(wrapper.find("[data-testid='team-member-roles']").exists()).toBe(false)
+    expect(wrapper.find("[data-testid='team-member-email-input']").exists()).toBe(false)
     expect(wrapper.find("[data-testid='team-deactivate-button']").exists()).toBe(false)
 
     wrapper.unmount()

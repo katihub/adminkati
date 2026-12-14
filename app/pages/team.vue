@@ -17,7 +17,7 @@ import { useCachedSession } from "@/composables/useCachedSession"
 import { prefetchTeam, useTeam, useTeamMember } from "@/composables/useTeam"
 import { useTeamMutations } from "@/composables/useTeamMutations"
 import { isTeamRole } from "@/types/api/equipe"
-import { canManageMember, isAdministration } from "@/utils/administration"
+import { canManageMember, canMoveMoney, isAdministration } from "@/utils/administration"
 import { apiErrorText } from "@/utils/api-error"
 import { apiQueryKeys } from "@/utils/api-query-keys"
 import { routeQueryString, routeQueryUuid } from "@/utils/route-query"
@@ -234,6 +234,7 @@ const effectiveId = computed(() => selectedId.value ?? autoSelectedId.value)
 const memberDetailQuery = useTeamMember(effectiveId)
 const canWrite = computed(() => isAdministration(session.value?.roles))
 const isSelf = computed(() => Boolean(effectiveId.value && effectiveId.value === session.value?.membreId))
+const canChangeEmail = computed(() => canMoveMoney(session.value?.roles) && !isSelf.value && Boolean(effectiveId.value))
 const { update, deactivate, reactivate } = useTeamMutations()
 const saving = computed(() => update.isPending.value)
 const lifecyclePending = computed(() => deactivate.isPending.value || reactivate.isPending.value)
@@ -245,10 +246,10 @@ async function refetchTeamState() {
 async function saveMember(input: UpdateTeamMemberInput) {
   if (!effectiveId.value) return
   try {
-    await update.mutateAsync({ id: effectiveId.value, input })
+    const result = await update.mutateAsync({ id: effectiveId.value, input })
     await refetchTeamState()
     isDirty.value = false
-    toast.success(t("team.toast.updated"))
+    toast.success(result.invitationEnvoyee ? t("team.toast.emailChanged") : t("team.toast.updated"))
   } catch (error) {
     toast.error(apiErrorText(error, t))
   }
@@ -378,6 +379,7 @@ useHead({
           :is-pending="memberDetailQuery.isPending.value"
           :error="memberDetailQuery.error.value"
           :can-manage="canWrite && canManageMember(session?.roles, memberDetailQuery.data.value?.roles ?? [])"
+          :allow-email-change="canChangeEmail"
           :is-self="isSelf"
           :saving="saving"
           :lifecycle-pending="lifecyclePending"

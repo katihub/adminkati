@@ -4,16 +4,18 @@ import { computed, ref, watch } from "vue"
 import { useComptoirs } from "@/composables/usePointsVente"
 import { comptoirLabels } from "@/utils/comptoirs"
 
-const { member, selected, isPending, error, canManage, isSelf, saving, lifecyclePending } = defineProps<{
-  member: TeamMember | undefined
-  selected: boolean
-  isPending: boolean
-  error: unknown
-  canManage: boolean
-  isSelf: boolean
-  saving: boolean
-  lifecyclePending: boolean
-}>()
+const { member, selected, isPending, error, canManage, allowEmailChange, isSelf, saving, lifecyclePending } =
+  defineProps<{
+    member: TeamMember | undefined
+    selected: boolean
+    isPending: boolean
+    error: unknown
+    canManage: boolean
+    allowEmailChange: boolean
+    isSelf: boolean
+    saving: boolean
+    lifecyclePending: boolean
+  }>()
 
 const emit = defineEmits<{
   retry: []
@@ -93,6 +95,7 @@ watch(
             v-model:name="profileName"
             :member="member"
             :allow-role-edit="canManage && !isSelf"
+            :allow-email-change="allowEmailChange"
             :pending="saving"
             @save="emit('save', $event)"
             @cancel="emit('cancel')"

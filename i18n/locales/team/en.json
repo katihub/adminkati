@@ -78,6 +78,8 @@
       "removeRole": "Remove {name}",
       "moreRoles": "{count} more roles",
       "email": "Email",
+      "emailChangeHint": "A new invitation will be sent. The previous sign-in account remains unchanged.",
+      "emailInvalid": "Enter a valid email address.",
       "phoneHint": "Expected format: +237 6XX XX XX XX (spaces included).",
       "phoneInvalid": "A Cameroonian mobile number is expected, as +237 6XX XX XX XX.",
       "save": "Save changes",
@@ -146,6 +148,7 @@
       "hired": "{name} is registered, their invitation went out.",
       "hiredWithoutInvitation": "{name} is registered, but the invitation did not go out.",
       "updated": "Team member updated.",
+      "emailChanged": "New email saved and invitation sent. The previous account remains unchanged.",
       "deactivated": "Team member deactivated.",
       "reactivated": "Team member reactivated."
     }
