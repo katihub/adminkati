@@ -40,6 +40,7 @@ describe("account access panel", () => {
     expect(wrapper.find("[data-testid='account-action-confirmer']").exists()).toBe(true)
     expect(wrapper.find("[data-testid='account-action-lien_a_transmettre']").exists()).toBe(true)
     expect(wrapper.find("[data-testid='account-action-temporaire']").exists()).toBe(false)
+    expect(wrapper.find("[data-testid='account-admin-actions']").exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -108,6 +109,123 @@ describe("account access panel", () => {
       expect(document.querySelector("[data-testid='account-action-secret']")?.textContent).toContain("token=abc"),
     )
     expect(bodies).toEqual([{ courriel: "vendeur@test.cm", motif: "Ne reçoit pas les e-mails" }])
+    wrapper.unmount()
+  })
+
+  it("requires the transfer phrase and a reason before transferring shop ownership", async () => {
+    const bodies: unknown[] = []
+    cleanups = [
+      registerEndpoint("/api/v1/comptes/detail", {
+        method: "GET",
+        handler: () => ({
+          ...ACCOUNT,
+          administration: { boutiquesProprietaire: ACCOUNT.boutiques, suppressionPermise: false },
+        }),
+      }),
+      registerEndpoint("/api/v1/comptes/transfert-propriete-boutique", {
+        method: "POST",
+        handler: async event => {
+          bodies.push(await readBody(event))
+          return {
+            boutiqueId: "b1",
+            nouveauProprietaireId: "u2",
+            anciensAccesDesactives: 1,
+            notificationsEnvoyees: 2,
+            notificationsTotales: 2,
+          }
+        },
+      }),
+    ]
+    const wrapper = await mountSuspended(AccountAccessPanel, {
+      props: { email: "vendeur@test.cm" },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.find("[data-testid='account-transfer-open']").exists()).toBe(true))
+    expect(wrapper.find("[data-testid='account-delete-open']").exists()).toBe(false)
+    await wrapper.get("[data-testid='account-transfer-open']").trigger("click")
+    await vi.waitFor(() => expect(document.querySelector("[data-testid='account-transfer-confirm']")).not.toBeNull())
+    const submit = document.querySelector<HTMLButtonElement>("[data-testid='account-transfer-confirm']")!
+    expect(submit.disabled).toBe(true)
+
+    const email = document.querySelector<HTMLInputElement>("#account-transfer-email")!
+    email.value = "nouveau@test.cm"
+    email.dispatchEvent(new Event("input"))
+    const reason = document.querySelector<HTMLTextAreaElement>("[data-testid='account-admin-reason']")!
+    reason.value = "Changement de responsable"
+    reason.dispatchEvent(new Event("input"))
+    const confirmation = document.querySelector<HTMLInputElement>("#account-transfer-confirm")!
+    confirmation.value = "TRANSFERER"
+    confirmation.dispatchEvent(new Event("input"))
+    await flushPromises()
+    expect(submit.disabled).toBe(false)
+    submit.click()
+    await vi.waitFor(() =>
+      expect(bodies).toEqual([
+        {
+          boutiqueId: "b1",
+          nouveauProprietaire: "nouveau@test.cm",
+          confirmation: "TRANSFERER",
+          motif: "Changement de responsable",
+        },
+      ]),
+    )
+    wrapper.unmount()
+  })
+
+  it("requires the exact account e-mail before permanent deletion", async () => {
+    const bodies: unknown[] = []
+    cleanups = [
+      registerEndpoint("/api/v1/comptes/detail", {
+        method: "GET",
+        handler: () => ({
+          ...ACCOUNT,
+          boutiques: [],
+          administration: { boutiquesProprietaire: [], suppressionPermise: true },
+        }),
+      }),
+      registerEndpoint("/api/v1/comptes/suppression-definitive", {
+        method: "POST",
+        handler: async event => {
+          bodies.push(await readBody(event))
+          return {
+            donneesClientAnonymisees: true,
+            rattachementsBoutiqueDesactives: 0,
+            identiteConnexionSupprimee: true,
+            donneesCommercialesConservees: true,
+          }
+        },
+      }),
+    ]
+    const wrapper = await mountSuspended(AccountAccessPanel, {
+      props: { email: "vendeur@test.cm" },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.find("[data-testid='account-delete-open']").exists()).toBe(true))
+    await wrapper.get("[data-testid='account-delete-open']").trigger("click")
+    await vi.waitFor(() => expect(document.querySelector("[data-testid='account-delete-confirm']")).not.toBeNull())
+    const submit = document.querySelector<HTMLButtonElement>("[data-testid='account-delete-confirm']")!
+    expect(submit.disabled).toBe(true)
+    const email = document.querySelector<HTMLInputElement>("[data-testid='account-delete-confirmation']")!
+    email.value = "vendeur@test.cm"
+    email.dispatchEvent(new Event("input"))
+    const reason = document.querySelector<HTMLTextAreaElement>("[data-testid='account-admin-reason']")!
+    reason.value = "Demande de suppression reçue"
+    reason.dispatchEvent(new Event("input"))
+    await flushPromises()
+    expect(submit.disabled).toBe(false)
+    submit.click()
+    await vi.waitFor(() =>
+      expect(bodies).toEqual([
+        {
+          courriel: "vendeur@test.cm",
+          confirmationCourriel: "vendeur@test.cm",
+          motif: "Demande de suppression reçue",
+        },
+      ]),
+    )
+    expect(wrapper.find("[data-testid='account-deleted-state']").exists()).toBe(true)
     wrapper.unmount()
   })
 })

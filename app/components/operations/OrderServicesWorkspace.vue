@@ -23,6 +23,7 @@ const categories = useMarketplaceCategories()
 const { updateSettings, updateInstallation } = useOrderServicesMutations()
 const run = useToastAction()
 const insurance = reactive({ active: true, percent: 5 })
+const postOrderPayment = reactive({ active: false })
 const prices = ref<Record<string, number | undefined>>({})
 const money = computed(
   () => new Intl.NumberFormat(locale.value, { style: "currency", currency: "XAF", maximumFractionDigits: 0 }),
@@ -42,7 +43,10 @@ const percentError = computed(() =>
 watch(
   () => settings.data.value,
   value => {
-    if (value) Object.assign(insurance, { active: value.assuranceActive, percent: value.assuranceTauxBps / 100 })
+    if (value) {
+      Object.assign(insurance, { active: value.assuranceActive, percent: value.assuranceTauxBps / 100 })
+      postOrderPayment.active = value.paiementApresCommandeActif
+    }
   },
   { immediate: true },
 )
@@ -63,6 +67,13 @@ function saveInsurance() {
         assuranceTauxBps: Math.round(insurance.percent * 100),
       }),
     t("operations.orderServices.insuranceSaved"),
+  )
+}
+
+function savePostOrderPayment() {
+  void run(
+    () => updateSettings.mutateAsync({ paiementApresCommandeActif: postOrderPayment.active }),
+    t("operations.orderServices.postOrderPaymentSaved"),
   )
 }
 
@@ -120,6 +131,29 @@ function saveInstallation(node: Node, active: boolean) {
           >{{ t("operations.orderServices.save") }}</Button
         >
         <p v-if="percentError" class="w-full text-xs text-destructive" role="alert">{{ percentError }}</p>
+      </form>
+    </section>
+
+    <section class="mt-4 rounded-lg border border-border bg-card p-5">
+      <h3 class="font-heading font-semibold">{{ t("operations.orderServices.postOrderPaymentTitle") }}</h3>
+      <p class="mt-1 max-w-3xl text-sm text-muted-foreground">
+        {{ t("operations.orderServices.postOrderPaymentHelp") }}
+      </p>
+      <div v-if="settings.isPending.value" class="mt-4 h-12 animate-pulse rounded-lg bg-muted" />
+      <ApiErrorCard v-else-if="settings.error.value" :error="settings.error.value" @retry="settings.refetch()" />
+      <form v-else class="mt-4 flex flex-wrap items-center gap-4" @submit.prevent="savePostOrderPayment">
+        <label class="flex items-center gap-2 text-sm">
+          <input
+            v-model="postOrderPayment.active"
+            type="checkbox"
+            class="size-4"
+            data-testid="post-order-payment-active"
+          />
+          {{ t("operations.orderServices.postOrderPaymentActive") }}
+        </label>
+        <Button type="submit" :disabled="updateSettings.isPending.value" data-testid="post-order-payment-save">{{
+          t("operations.orderServices.save")
+        }}</Button>
       </form>
     </section>
 

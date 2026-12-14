@@ -1,4 +1,11 @@
-import type { AccountAction, AccountActionResult, AccountDetail, AccountSummary } from "@/types/api/accounts"
+import type {
+  AccountAction,
+  AccountActionResult,
+  AccountDeletionResult,
+  AccountDetail,
+  AccountSummary,
+  AccountTransferResult,
+} from "@/types/api/accounts"
 import type { MaybeRefOrGetter } from "vue"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query"
 import { computed, toValue } from "vue"
@@ -38,6 +45,30 @@ export function useAccountAction() {
         method: "POST",
         body: { courriel, ...(motif ? { motif } : {}) },
       }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useAccountTransfer() {
+  const apiWrite = useApiWrite()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: {
+      boutiqueId: string
+      nouveauProprietaire: string
+      confirmation: "TRANSFERER"
+      motif: string
+    }) => apiWrite<AccountTransferResult>("/comptes/transfert-propriete-boutique", { method: "POST", body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useAccountDeletion() {
+  const apiWrite = useApiWrite()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { courriel: string; confirmationCourriel: string; motif: string }) =>
+      apiWrite<AccountDeletionResult>("/comptes/suppression-definitive", { method: "POST", body }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
   })
 }

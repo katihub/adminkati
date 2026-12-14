@@ -4,6 +4,7 @@ export interface OrderServicesSettings {
   assuranceActive: boolean
   /** Basis points of the products: 500 = 5 %. */
   assuranceTauxBps: number
+  paiementApresCommandeActif: boolean
   modifieLe: string
   modifiePar: string | null
 }
@@ -11,4 +12,5 @@ export interface OrderServicesSettings {
 export interface OrderServicesSettingsUpdate {
   assuranceActive?: boolean
   assuranceTauxBps?: number
+  paiementApresCommandeActif?: boolean
 }

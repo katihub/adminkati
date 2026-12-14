@@ -275,18 +275,38 @@ describe("mobile money request on an order", () => {
         method: "POST",
         handler: async event => {
           bodies.push(await readBody(event))
-          return { transId: "KM2", montant: 20000, telephone: "677000000", statut: "en_attente", instruction: "" }
+          return {
+            transId: "KM2",
+            montant: 20000,
+            telephone: "677000000",
+            statut: "en_attente",
+            instruction: "Composez votre code pour valider.",
+          }
         },
       }),
     ]
     const wrapper = await mountSuspended(MobileMoneyRequest, {
-      props: { order: { reference: "CM-NT1", telephoneLivraison: "677000000" } as never },
+      props: {
+        order: {
+          reference: "CM-NT1",
+          telephoneLivraison: "677000000",
+          totalEstimeTtc: 25000,
+          totalFermeTtc: 25000,
+          resteAPayer: 20000,
+          paiement: { duMaintenant: 20000 },
+        } as never,
+      },
     })
+    expect(wrapper.get("[data-testid='orders-detail-mobile-money']").text().replace(/\D/g, "")).toContain("25000")
+    expect(wrapper.get("[data-testid='orders-detail-mobile-money-amount']").text().replace(/\D/g, "")).toContain(
+      "20000",
+    )
     expect((wrapper.get("[data-testid='orders-detail-mobile-money-phone']").element as HTMLInputElement).value).toBe(
       "677000000",
     )
     await wrapper.get("select").setValue("mtn")
     await wrapper.get("form").trigger("submit")
     await vi.waitFor(() => expect(bodies).toEqual([{ reference: "CM-NT1", telephone: "677000000", operateur: "mtn" }]))
+    expect(wrapper.get("[data-testid='orders-detail-mobile-money-result']").text()).toContain("Composez votre code")
   })
 })

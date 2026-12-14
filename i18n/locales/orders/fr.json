@@ -100,6 +100,8 @@
       "mobileMoney": {
         "title": "Faire payer par mobile money",
         "help": "La demande part sur le téléphone du client, qui compose son code. Le solde baisse seul dès que Kratospay confirme ; aucune espèce n’est encaissée.",
+        "orderTotal": "Total de la commande",
+        "requestAmount": "Montant demandé maintenant",
         "phone": "Numéro du client",
         "operator": "Opérateur",
         "auto": "Automatique (selon le numéro)",

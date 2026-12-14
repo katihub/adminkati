@@ -31,6 +31,15 @@ Qui fait quoi :
 - **Le mot de passe temporaire** n'est ni enregistré, ni écrit au journal. Il est affiché une seule fois.
 - Les routes sont **limitées en débit**.
 
+## Actions sensibles réservées à la direction
+
+La fiche de compte expose aussi, uniquement aux membres portant le rôle `direction` :
+
+- **Transférer la propriété d’une boutique** à un compte KatiMarket existant, confirmé et non bloqué. La confirmation `TRANSFERER` et un motif sont obligatoires. Le transfert est transactionnel et journalisé ; les anciens accès propriétaire sont désactivés. Il ne modifie pas le vendeur juridique de la boutique (`vendeurId`).
+- **Supprimer définitivement un compte** en saisissant son adresse e-mail et un motif. Un compte qui possède encore une boutique est refusé jusqu’au transfert. Le client est marqué `supprime`, son profil, ses adresses et ses rattachements d’accès sont anonymisés/désactivés, puis son identité Supabase est supprimée. Les commandes, paiements et écritures historiques sont conservés ; les coordonnées qui y sont déjà copiées restent disponibles pour justifier les transactions.
+
+Si la suppression de l’identité Supabase échoue après l’anonymisation, l’API signale explicitement l’état partiel et demande une intervention du support ; les accès Kati sont déjà désactivés. Les deux opérations et leurs motifs sont journalisés et leurs routes sont limitées en débit.
+
 ## Étapes
 
 1. **Backend** (BackendKati, TDD), module `comptes` :

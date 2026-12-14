@@ -62,6 +62,7 @@ function api(commands: Command[]) {
         id: 1,
         assuranceActive: true,
         assuranceTauxBps: 500,
+        paiementApresCommandeActif: false,
         modifieLe: "2026-10-17T08:00:00.000Z",
         modifiePar: null,
       }),
@@ -99,6 +100,29 @@ describe("order services workspace", () => {
       method: "PATCH",
       path: "reglages",
       body: { assuranceActive: true, assuranceTauxBps: 450 },
+    })
+    wrapper.unmount()
+  })
+
+  it("keeps pay-after-order disabled by default and lets admins enable it", async () => {
+    const commands: Command[] = []
+    api(commands)
+    const wrapper = await mountSuspended(OrderServicesWorkspace, { attachTo: document.body })
+    await flushPromises()
+
+    const toggle = byTestId("post-order-payment-active") as HTMLInputElement
+    expect(toggle.checked).toBe(false)
+    toggle.checked = true
+    toggle.dispatchEvent(new Event("input"))
+    toggle.dispatchEvent(new Event("change"))
+    await flushPromises()
+    byTestId("post-order-payment-save")!.click()
+    await vi.waitFor(() => expect(commands).toHaveLength(1))
+
+    expect(commands[0]).toEqual({
+      method: "PATCH",
+      path: "reglages",
+      body: { paiementApresCommandeActif: true },
     })
     wrapper.unmount()
   })

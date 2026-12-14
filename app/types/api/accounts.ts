@@ -30,6 +30,10 @@ export interface AccountAuth {
 export interface AccountDetail extends AccountSummary {
   auth: AccountAuth | null
   actions: AccountAction[]
+  administration?: {
+    boutiquesProprietaire: AccountShop[]
+    suppressionPermise: boolean
+  }
 }
 
 export interface AccountActionResult {
@@ -37,4 +41,19 @@ export interface AccountActionResult {
   lien?: string
   motDePasse?: string
   dejaConfirme?: boolean
+}
+
+export interface AccountTransferResult {
+  boutiqueId: string
+  nouveauProprietaireId: string
+  anciensAccesDesactives: number
+  notificationsEnvoyees: number
+  notificationsTotales: number
+}
+
+export interface AccountDeletionResult {
+  donneesClientAnonymisees: boolean
+  rattachementsBoutiqueDesactives: number
+  identiteConnexionSupprimee: boolean
+  donneesCommercialesConservees: boolean
 }

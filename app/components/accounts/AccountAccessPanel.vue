@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// fallow-ignore-file complexity -- one declarative panel: account state, four actions and their dialog
+// fallow-ignore-file complexity -- account state, access actions, and direction-only admin dialogs
 import type { AccountAction, AccountActionResult } from "@/types/api/accounts"
 import { computed, ref } from "vue"
 import { toast } from "vue-sonner"
@@ -15,27 +15,47 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { useAccountAction, useAccountDetail } from "@/composables/useAccounts"
+import { useAccountAction, useAccountDeletion, useAccountDetail, useAccountTransfer } from "@/composables/useAccounts"
 import { accountActionNeedsReason, accountKinds, visibleAccountActions } from "@/utils/account-access"
 import { apiErrorText } from "@/utils/api-error"
 
-/* HELPING SOMEONE BACK INTO THEIR ACCOUNT (9 November 2026). Shown on the
-   accounts page, on a customer's record and on each shop member. The backend
-   decides what the caller may do; a copied link or a temporary password is
-   shown once and never stored. */
+/* ACCOUNT ACCESS AND ADMINISTRATION. Shown on account records; the backend
+   decides what the caller may do. Secrets are shown once; destructive actions
+   require explicit confirmation and a reason. */
 const { email } = defineProps<{ email: string }>()
+const ADMIN_TRANSFER = "transfer"
+const ADMIN_DELETE = "delete"
 const { t, locale } = useI18n({ useScope: "local" })
 const { t: tGlobal } = useI18n()
 const detail = useAccountDetail(() => email)
 const mutation = useAccountAction()
+const transferMutation = useAccountTransfer()
+const deletionMutation = useAccountDeletion()
 const chosen = ref<AccountAction | null>(null)
 const reason = ref("")
 const result = ref<AccountActionResult | null>(null)
+const adminDialog = ref<typeof ADMIN_TRANSFER | typeof ADMIN_DELETE | null>(null)
+const selectedShopId = ref("")
+const newOwnerEmail = ref("")
+const adminReason = ref("")
+const typedConfirmation = ref("")
+const deleted = ref(false)
 const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeStyle: "short" }))
 const account = computed(() => detail.data.value)
 const actions = computed(() => (account.value ? visibleAccountActions(account.value) : []))
+const ownedShops = computed(() => account.value?.administration?.boutiquesProprietaire ?? [])
 const needsReason = computed(() => (chosen.value ? accountActionNeedsReason(chosen.value) : false))
 const reasonValid = computed(() => !needsReason.value || reason.value.trim().length >= 5)
+const adminReasonValid = computed(() => adminReason.value.trim().length >= 10)
+const transferValid = computed(() =>
+  Boolean(
+    selectedShopId.value &&
+    newOwnerEmail.value.includes("@") &&
+    typedConfirmation.value === "TRANSFERER" &&
+    adminReasonValid.value,
+  ),
+)
+const deletionValid = computed(() => typedConfirmation.value === email && adminReasonValid.value)
 const secret = computed(() => result.value?.lien ?? result.value?.motDePasse ?? null)
 /* Explicit keys: the translation check reads every label. */
 const kindLabel = (kind: "client" | "seller") => (kind === "client" ? t("kind.client") : t("kind.seller"))
@@ -75,6 +95,20 @@ function close() {
   result.value = null
 }
 
+function openAdmin(action: typeof ADMIN_TRANSFER | typeof ADMIN_DELETE) {
+  adminDialog.value = action
+  selectedShopId.value = ownedShops.value[0]?.id ?? ""
+  newOwnerEmail.value = ""
+  adminReason.value = ""
+  typedConfirmation.value = ""
+}
+
+function closeAdmin() {
+  adminDialog.value = null
+  adminReason.value = ""
+  typedConfirmation.value = ""
+}
+
 async function confirm() {
   if (!chosen.value || !reasonValid.value) return
   try {
@@ -89,6 +123,38 @@ async function confirm() {
     }
     toast.success(doneLabel(done))
     close()
+  } catch (cause) {
+    toast.error(apiErrorText(cause, tGlobal))
+  }
+}
+
+async function confirmTransfer() {
+  if (!transferValid.value) return
+  try {
+    const done = await transferMutation.mutateAsync({
+      boutiqueId: selectedShopId.value,
+      nouveauProprietaire: newOwnerEmail.value.trim().toLowerCase(),
+      confirmation: "TRANSFERER",
+      motif: adminReason.value.trim(),
+    })
+    toast.success(t("admin.transferSuccess", { count: done.notificationsEnvoyees, total: done.notificationsTotales }))
+    closeAdmin()
+  } catch (cause) {
+    toast.error(apiErrorText(cause, tGlobal))
+  }
+}
+
+async function confirmDeletion() {
+  if (!deletionValid.value) return
+  try {
+    const done = await deletionMutation.mutateAsync({
+      courriel: email,
+      confirmationCourriel: typedConfirmation.value.trim(),
+      motif: adminReason.value.trim(),
+    })
+    toast.success(done.identiteConnexionSupprimee ? t("admin.deleteSuccess") : t("admin.deletePartialSuccess"))
+    deleted.value = true
+    closeAdmin()
   } catch (cause) {
     toast.error(apiErrorText(cause, tGlobal))
   }
@@ -117,6 +183,9 @@ async function copy() {
     </header>
 
     <p v-if="detail.isPending.value" class="text-sm text-muted-foreground">{{ t("loading") }}</p>
+    <p v-else-if="deleted" class="text-sm text-muted-foreground" data-testid="account-deleted-state">
+      {{ t("admin.deletedState") }}
+    </p>
     <p v-else-if="detail.error.value" class="text-sm text-destructive" role="alert">
       {{ apiErrorText(detail.error.value, tGlobal) }}
     </p>
@@ -154,6 +223,38 @@ async function copy() {
           >{{ actionLabel(action) }}</Button
         >
       </div>
+      <section
+        v-if="account.administration"
+        class="grid gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3"
+        data-testid="account-admin-actions"
+      >
+        <div>
+          <h4 class="text-sm font-semibold text-destructive">{{ t("admin.title") }}</h4>
+          <p class="text-xs text-muted-foreground">{{ t("admin.warning") }}</p>
+        </div>
+        <div v-if="ownedShops.length" class="grid gap-2">
+          <p class="text-xs font-medium">
+            {{ t("admin.ownerShops", { shops: ownedShops.map(shop => shop.nom).join(", ") }) }}
+          </p>
+          <Button size="sm" variant="outline" data-testid="account-transfer-open" @click="openAdmin(ADMIN_TRANSFER)">
+            {{ t("admin.transferButton") }}
+          </Button>
+        </div>
+        <p v-else class="text-xs text-muted-foreground">{{ t("admin.noOwnedShops") }}</p>
+        <p v-if="!account.administration.suppressionPermise && ownedShops.length" class="text-xs text-destructive">
+          {{ t("admin.deleteBlocked") }}
+        </p>
+        <Button
+          v-if="account.administration.suppressionPermise"
+          size="sm"
+          variant="destructive"
+          class="w-fit"
+          data-testid="account-delete-open"
+          @click="openAdmin(ADMIN_DELETE)"
+        >
+          {{ t("admin.deleteButton") }}
+        </Button>
+      </section>
     </template>
 
     <Dialog :open="Boolean(chosen)" @update:open="value => (value ? null : close())">
@@ -199,6 +300,111 @@ async function copy() {
         </form>
       </DialogContent>
     </Dialog>
+
+    <Dialog :open="Boolean(adminDialog)" @update:open="value => (value ? null : closeAdmin())">
+      <DialogContent data-testid="account-admin-dialog">
+        <DialogHeader>
+          <DialogTitle>{{
+            adminDialog === ADMIN_TRANSFER ? t("admin.transferTitle") : t("admin.deleteTitle")
+          }}</DialogTitle>
+          <DialogDescription>
+            {{
+              adminDialog === ADMIN_TRANSFER ? t("admin.transferDescription") : t("admin.deleteDescription", { email })
+            }}
+          </DialogDescription>
+        </DialogHeader>
+        <form v-if="adminDialog === ADMIN_TRANSFER" class="grid gap-4" @submit.prevent="confirmTransfer">
+          <div class="grid gap-2">
+            <Label for="account-transfer-shop">{{ t("admin.shopLabel") }}</Label>
+            <select
+              id="account-transfer-shop"
+              v-model="selectedShopId"
+              class="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option v-for="shop in ownedShops" :key="shop.id" :value="shop.id">{{ shop.nom }}</option>
+            </select>
+          </div>
+          <div class="grid gap-2">
+            <Label for="account-transfer-email">{{ t("admin.newOwnerLabel") }}</Label>
+            <input
+              id="account-transfer-email"
+              v-model="newOwnerEmail"
+              type="email"
+              autocomplete="off"
+              class="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
+            <p class="text-xs text-muted-foreground">{{ t("admin.newOwnerHelp") }}</p>
+          </div>
+          <div class="grid gap-2">
+            <Label for="account-transfer-reason">{{ t("reason") }}</Label>
+            <Textarea
+              id="account-transfer-reason"
+              v-model="adminReason"
+              rows="3"
+              maxlength="500"
+              data-testid="account-admin-reason"
+            />
+          </div>
+          <div class="grid gap-2">
+            <Label for="account-transfer-confirm">{{ t("admin.transferConfirmation") }}</Label>
+            <input
+              id="account-transfer-confirm"
+              v-model="typedConfirmation"
+              autocomplete="off"
+              class="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" :disabled="transferMutation.isPending.value" @click="closeAdmin">{{
+              t("cancel")
+            }}</Button>
+            <Button
+              type="submit"
+              :disabled="transferMutation.isPending.value || !transferValid"
+              data-testid="account-transfer-confirm"
+            >
+              {{ t("admin.transferButton") }}
+            </Button>
+          </DialogFooter>
+        </form>
+        <form v-else-if="adminDialog === ADMIN_DELETE" class="grid gap-4" @submit.prevent="confirmDeletion">
+          <div class="grid gap-2">
+            <Label for="account-delete-email">{{ t("admin.deleteConfirmation", { email }) }}</Label>
+            <input
+              id="account-delete-email"
+              v-model="typedConfirmation"
+              type="email"
+              autocomplete="off"
+              class="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              data-testid="account-delete-confirmation"
+            />
+          </div>
+          <div class="grid gap-2">
+            <Label for="account-delete-reason">{{ t("reason") }}</Label>
+            <Textarea
+              id="account-delete-reason"
+              v-model="adminReason"
+              rows="3"
+              maxlength="500"
+              data-testid="account-admin-reason"
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" :disabled="deletionMutation.isPending.value" @click="closeAdmin">{{
+              t("cancel")
+            }}</Button>
+            <Button
+              type="submit"
+              variant="destructive"
+              :disabled="deletionMutation.isPending.value || !deletionValid"
+              data-testid="account-delete-confirm"
+            >
+              {{ t("admin.deleteButton") }}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   </section>
 </template>
 
@@ -216,6 +422,28 @@ async function copy() {
     "never": "jamais",
     "banned": "Compte bloqué.",
     "shops": "Boutiques : {shops}",
+    "admin": {
+      "title": "Actions sensibles — direction",
+      "warning": "Les commandes et paiements restent conservés. Les coordonnées copiées dans ces historiques peuvent être gardées pour les obligations commerciales.",
+      "ownerShops": "Boutiques dont ce compte est propriétaire : {shops}",
+      "noOwnedShops": "Ce compte ne possède aucune boutique.",
+      "transferButton": "Transférer la propriété",
+      "transferTitle": "Transférer la propriété d’une boutique",
+      "transferDescription": "Le nouveau propriétaire doit déjà avoir un compte KatiMarket confirmé. L’accès propriétaire actuel sera désactivé.",
+      "shopLabel": "Boutique",
+      "newOwnerLabel": "E-mail du nouveau propriétaire",
+      "newOwnerHelp": "Le compte doit être enregistré, confirmé et non bloqué.",
+      "transferConfirmation": "Saisissez TRANSFERER pour confirmer",
+      "transferSuccess": "Transfert effectué. E-mails envoyés : {count}/{total}.",
+      "deleteButton": "Supprimer définitivement le compte",
+      "deleteTitle": "Suppression définitive du compte",
+      "deleteDescription": "Le compte {email} sera supprimé de la connexion et son profil/adresses seront anonymisés. Les informations recopiées dans les commandes et paiements seront conservées.",
+      "deleteConfirmation": "Saisissez exactement {email} pour confirmer",
+      "deleteBlocked": "Transférez d’abord toutes les boutiques de ce compte.",
+      "deleteSuccess": "Compte supprimé et données personnelles anonymisées.",
+      "deletePartialSuccess": "Données anonymisées. Aucun compte de connexion n’était associé.",
+      "deletedState": "Ce compte a été supprimé. Les données commerciales restent conservées."
+    },
     "actions": {
       "creer_acces": "Créer l’accès",
       "lien": "Envoyer un lien de réinitialisation",
@@ -260,6 +488,28 @@ async function copy() {
     "never": "never",
     "banned": "Account blocked.",
     "shops": "Shops: {shops}",
+    "admin": {
+      "title": "Sensitive actions — leadership only",
+      "warning": "Orders and payments are retained. Contact details copied into those records may be kept for commercial obligations.",
+      "ownerShops": "Shops owned by this account: {shops}",
+      "noOwnedShops": "This account does not own a shop.",
+      "transferButton": "Transfer ownership",
+      "transferTitle": "Transfer shop ownership",
+      "transferDescription": "The new owner must already have a confirmed KatiMarket account. The current owner's access will be disabled.",
+      "shopLabel": "Shop",
+      "newOwnerLabel": "New owner's e-mail",
+      "newOwnerHelp": "The account must be registered, confirmed, and not blocked.",
+      "transferConfirmation": "Type TRANSFERER to confirm",
+      "transferSuccess": "Transfer complete. E-mails sent: {count}/{total}.",
+      "deleteButton": "Permanently delete account",
+      "deleteTitle": "Permanently delete account",
+      "deleteDescription": "The {email} sign-in account will be deleted and its profile/addresses anonymized. Information copied into orders and payments will be retained.",
+      "deleteConfirmation": "Type {email} exactly to confirm",
+      "deleteBlocked": "Transfer all shops owned by this account first.",
+      "deleteSuccess": "Account deleted and personal data anonymized.",
+      "deletePartialSuccess": "Data anonymized. No sign-in account was associated.",
+      "deletedState": "This account was deleted. Commercial records are retained."
+    },
     "actions": {
       "creer_acces": "Create the access",
       "lien": "Send a reset link",
