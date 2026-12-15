@@ -152,6 +152,19 @@ export function useKatiExpressAssign() {
   })
 }
 
+/** Administrative delivery confirmation skips the customer OTP only for paid Kati Express shipments. */
+export function useKatiExpressConfirmDelivery() {
+  const api = useApiWrite()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (expeditionId: string) =>
+      api(`/marketplace/expeditions/${encodeURIComponent(expeditionId)}/confirmation-administration`, {
+        method: "POST",
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
 /** The cities and neighbourhoods a courier can be registered in. */
 export function usePublicLocalities() {
   const api = useApiFetch()

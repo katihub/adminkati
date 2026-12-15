@@ -1,21 +1,51 @@
 <script setup lang="ts">
 // fallow-ignore-file complexity -- declarative finance workspace with withdrawal decision and proof states
-import type { SellerWithdrawalFilters, SellerWithdrawalStatus } from "@/types/api/marketplace-operations"
+import type {
+  SellerPayoutStatus,
+  SellerWithdrawalFilters,
+  SellerWithdrawalStatus,
+  SellerWithdrawalsPage,
+} from "@/types/api/marketplace-operations"
 import { computed, reactive, ref, watch } from "vue"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { useMarketplaceAdminOffers } from "@/composables/useMarketplaceCatalogueAdmin"
-import { useSellerFinanceMutations, useSellerWithdrawals } from "@/composables/useMarketplaceOperations"
+import {
+  useSellerFinanceMutations,
+  useSellerFinanceOverview,
+  useSellerWithdrawals,
+} from "@/composables/useMarketplaceOperations"
 import { downloadBlob } from "@/utils/download-file"
+import { exporterCsv } from "@/utils/export-csv"
 
 const status = ref<SellerWithdrawalStatus | undefined>()
+const payoutStatus = ref<SellerPayoutStatus | undefined>()
+const dateDebut = ref("")
+const dateFin = ref("")
+const champDate = ref<"demande" | "decision" | "reversement">("demande")
+const montantMin = ref<number>()
+const montantMax = ref<number>()
+const recherche = ref("")
 const route = useRoute()
 const shopId = ref(typeof route.query.boutique === "string" ? route.query.boutique : "")
-const shopsQuery = useMarketplaceAdminOffers({ taille: 1 })
 const page = ref(1)
-watch([status, shopId], () => {
+const shopsPage = ref(1)
+const shopSearch = ref("")
+const exportError = ref<unknown>(null)
+const exporting = ref(false)
+const statusesPsp: SellerPayoutStatus[] = [
+  "prepare",
+  "soumission_en_cours",
+  "soumis",
+  "reussi",
+  "echec",
+  "verification_requise",
+]
+watch([status, payoutStatus, dateDebut, dateFin, champDate, montantMin, montantMax, recherche, shopId], () => {
   page.value = 1
+})
+watch(shopSearch, () => {
+  shopsPage.value = 1
 })
 watch(
   () => route.query.boutique,
@@ -24,15 +54,50 @@ watch(
   },
 )
 const { t } = useI18n({ useScope: "local" })
+function withdrawalStatusLabel(value: SellerWithdrawalStatus) {
+  const labels: Record<SellerWithdrawalStatus, string> = {
+    demande: t("withdrawalStatuses.demande"),
+    approuve: t("withdrawalStatuses.approuve"),
+    refuse: t("withdrawalStatuses.refuse"),
+    reverse: t("withdrawalStatuses.reverse"),
+    echec: t("withdrawalStatuses.echec"),
+    annule: t("withdrawalStatuses.annule"),
+  }
+  return labels[value]
+}
+function payoutStatusLabel(value: SellerPayoutStatus) {
+  const labels: Record<SellerPayoutStatus, string> = {
+    prepare: t("payoutStatuses.prepare"),
+    soumission_en_cours: t("payoutStatuses.soumission_en_cours"),
+    soumis: t("payoutStatuses.soumis"),
+    reussi: t("payoutStatuses.reussi"),
+    echec: t("payoutStatuses.echec"),
+    verification_requise: t("payoutStatuses.verification_requise"),
+  }
+  return labels[value]
+}
+const overviewFilters = computed(() => ({
+  ...(shopSearch.value.trim() ? { recherche: shopSearch.value.trim() } : {}),
+  page: shopsPage.value,
+  taille: 10,
+}))
+const overviewQuery = useSellerFinanceOverview(overviewFilters)
 const filters = computed<SellerWithdrawalFilters>(() => ({
   ...(status.value ? { statut: status.value } : {}),
+  ...(payoutStatus.value ? { statutReversement: payoutStatus.value } : {}),
   ...(shopId.value ? { boutiqueId: shopId.value } : {}),
+  ...(dateDebut.value ? { dateDebut: dateDebut.value } : {}),
+  ...(dateFin.value ? { dateFin: dateFin.value } : {}),
+  champDate: champDate.value,
+  ...(Number.isFinite(montantMin.value) ? { montantMinFcfa: montantMin.value } : {}),
+  ...(Number.isFinite(montantMax.value) ? { montantMaxFcfa: montantMax.value } : {}),
+  ...(recherche.value.trim() ? { recherche: recherche.value.trim() } : {}),
   page: page.value,
   taille: 20,
 }))
 const query = useSellerWithdrawals(filters)
 if (import.meta.server) {
-  await Promise.all([shopsQuery.suspense(), query.suspense()].map(read => read.catch(() => undefined)))
+  await Promise.all([overviewQuery.suspense(), query.suspense()].map(read => read.catch(() => undefined)))
   // Errors remain available in each query and are rendered below.
 }
 const { acquireCommissions, decideWithdrawal, initiateTransfer, reconcileTransfer, uploadTransferProof } =
@@ -45,6 +110,7 @@ const money = new Intl.NumberFormat("fr-CM", { style: "currency", currency: "XAF
 const date = new Intl.DateTimeFormat("fr-CM", { dateStyle: "medium", timeStyle: "short" })
 const proofError = ref<unknown>(null)
 const downloading = ref(false)
+const api = useApiFetch()
 const mutationError = computed(
   () =>
     proofError.value ||
@@ -74,6 +140,58 @@ async function downloadProof(withdrawalId: string, proof: { id: string; nomCaptu
     proofError.value = error
   } finally {
     downloading.value = false
+  }
+}
+
+async function exportWithdrawals() {
+  exportError.value = null
+  exporting.value = true
+  try {
+    const taille = 100
+    const premier = await api<SellerWithdrawalsPage>("/marketplace/finance/retraits", {
+      query: { ...filters.value, page: 1, taille },
+    })
+    if (!premier) throw new Error(t("exportIncomplete"))
+    if (premier.total > 10_000) throw new Error(t("exportLimit"))
+    const demandes = [...premier.elements]
+    for (let prochainePage = 2; prochainePage <= Math.ceil(premier.total / taille); prochainePage++) {
+      const resultat = await api<typeof premier>("/marketplace/finance/retraits", {
+        query: { ...filters.value, page: prochainePage, taille },
+      })
+      if (!resultat.elements.length) throw new Error(t("exportIncomplete"))
+      demandes.push(...resultat.elements)
+    }
+    exporterCsv(
+      `retraits-vendeurs-${new Date().toISOString().slice(0, 10)}.csv`,
+      [
+        t("withdrawalReference"),
+        t("shop"),
+        t("seller"),
+        t("createdAt"),
+        t("withdrawalStatus"),
+        t("payoutStatus"),
+        t("amount"),
+        t("destination"),
+        t("bankReference"),
+        t("pspReference"),
+      ],
+      demandes.map(item => [
+        item.reference,
+        item.boutique.nom,
+        item.boutique.vendeur.nomLegal,
+        item.creeLe,
+        item.statut,
+        item.reversementPsp?.statut,
+        item.montantFcfa,
+        item.documentDestination.type,
+        item.referenceExterne,
+        item.reversementPsp?.transId,
+      ]),
+    )
+  } catch (error) {
+    exportError.value = error
+  } finally {
+    exporting.value = false
   }
 }
 
@@ -121,16 +239,101 @@ function proofUrl(withdrawalId: string, proofId: string) {
           }}</Button
         >
       </section>
+      <ApiErrorCard
+        v-if="overviewQuery.error.value"
+        :error="overviewQuery.error.value"
+        @retry="overviewQuery.refetch()"
+      />
+      <p
+        v-else-if="overviewQuery.isPending.value"
+        class="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground"
+      >
+        {{ t("loadingOverview") }}
+      </p>
+      <section v-else-if="overviewQuery.data.value" class="space-y-4 rounded-xl border border-border bg-card p-4">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div class="rounded-lg bg-muted p-3">
+            <p class="text-xs text-muted-foreground">{{ t("availableTotal") }}</p>
+            <strong>{{ money.format(overviewQuery.data.value.totaux.disponibleFcfa) }}</strong>
+          </div>
+          <div class="rounded-lg bg-muted p-3">
+            <p class="text-xs text-muted-foreground">{{ t("heldTotal") }}</p>
+            <strong>{{ money.format(overviewQuery.data.value.totaux.geleFcfa) }}</strong>
+          </div>
+          <div class="rounded-lg bg-muted p-3">
+            <p class="text-xs text-muted-foreground">{{ t("pendingRequests") }}</p>
+            <strong>{{ overviewQuery.data.value.totaux.demandesEnAttente }}</strong>
+          </div>
+          <div class="rounded-lg bg-warning/10 p-3">
+            <p class="text-xs text-muted-foreground">{{ t("reconciliationRequired") }}</p>
+            <strong>{{ overviewQuery.data.value.totaux.rapprochementsRequis }}</strong>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-heading text-lg font-semibold">{{ t("shopsOverview") }}</h3>
+            <p class="text-sm text-muted-foreground">{{ t("count", { count: overviewQuery.data.value.total }) }}</p>
+          </div>
+          <Input v-model="shopSearch" class="max-w-sm" :placeholder="t('searchShop')" />
+        </div>
+        <p v-if="!overviewQuery.data.value.boutiques.length" class="text-sm text-muted-foreground">
+          {{ t("noShops") }}
+        </p>
+        <div v-else class="grid gap-2">
+          <button
+            v-for="shop in overviewQuery.data.value.boutiques"
+            :key="shop.id"
+            type="button"
+            class="grid gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted/70 md:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]"
+            :class="{ 'border-primary bg-primary/5': shopId === shop.id }"
+            @click="shopId = shop.id"
+          >
+            <span class="min-w-0">
+              <strong class="block truncate">{{ shop.nom }}</strong>
+              <small class="block truncate text-muted-foreground">{{ shop.vendeur.nomLegal }}</small>
+            </span>
+            <span
+              ><small class="block text-muted-foreground">{{ t("available") }}</small
+              >{{ money.format(shop.soldes.disponibleFcfa) }}</span
+            >
+            <span
+              ><small class="block text-muted-foreground">{{ t("held") }}</small
+              >{{ money.format(shop.soldes.geleFcfa) }}</span
+            >
+            <span
+              ><small class="block text-muted-foreground">{{ t("pendingShort") }}</small
+              >{{ shop.demandesEnAttente }}</span
+            >
+            <span
+              ><small class="block text-muted-foreground">{{ t("reconciliationShort") }}</small
+              >{{ shop.rapprochementsRequis }}</span
+            >
+          </button>
+        </div>
+        <nav
+          v-if="overviewQuery.data.value.total > overviewQuery.data.value.taille"
+          class="flex items-center justify-center gap-3"
+        >
+          <Button variant="outline" :disabled="shopsPage <= 1 || overviewQuery.isFetching.value" @click="shopsPage--">{{
+            t("previous")
+          }}</Button>
+          <span class="text-sm"
+            >{{ shopsPage }} / {{ Math.ceil(overviewQuery.data.value.total / overviewQuery.data.value.taille) }}</span
+          >
+          <Button
+            variant="outline"
+            :disabled="
+              shopsPage * overviewQuery.data.value.taille >= overviewQuery.data.value.total ||
+              overviewQuery.isFetching.value
+            "
+            @click="shopsPage++"
+            >{{ t("next") }}</Button
+          >
+        </nav>
+      </section>
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
-        <label class="flex min-w-0 flex-1 flex-col gap-2 text-sm font-semibold"
-          >{{ t("shop") }}
-          <select v-model="shopId" class="h-10 w-full rounded-md border border-input bg-background px-3 font-normal">
-            <option value="">{{ t("allShops") }}</option>
-            <option v-for="shop in shopsQuery.data.value?.boutiques ?? []" :key="shop.id" :value="shop.id">
-              {{ shop.nom }}
-            </option>
-          </select>
-        </label>
+        <p class="text-sm text-muted-foreground">{{ shopId ? t("selectedShop") : t("chooseShop") }}</p>
+        <Button v-if="shopId" variant="outline" @click="shopId = ''">{{ t("clearShop") }}</Button>
         <NuxtLinkLocale
           :to="{ path: '/operations', query: { tab: 'payment-gateway' } }"
           class="text-sm font-semibold text-primary underline underline-offset-4"
@@ -142,7 +345,6 @@ function proofUrl(withdrawalId: string, proofId: string) {
           >{{ t("refunds") }}</NuxtLinkLocale
         >
       </div>
-      <ApiErrorCard v-if="shopsQuery.error.value" :error="shopsQuery.error.value" @retry="shopsQuery.refetch()" />
       <OperationsFinanceLedger v-if="shopId" :key="shopId" :shop-id="shopId" />
       <ApiErrorCard v-if="mutationError" :error="mutationError" @retry="clearErrors" />
       <div
@@ -156,20 +358,63 @@ function proofUrl(withdrawalId: string, proofId: string) {
           })
         }}
       </div>
-      <div class="flex items-center justify-between gap-3">
-        <div>
-          <h3 class="font-heading text-lg font-semibold">{{ t("withdrawals") }}</h3>
-          <p class="text-sm text-muted-foreground">{{ t("count", { count: query.data.value?.total ?? 0 }) }}</p>
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-heading text-lg font-semibold">{{ t("withdrawals") }}</h3>
+            <p class="text-sm text-muted-foreground">{{ t("count", { count: query.data.value?.total ?? 0 }) }}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <Button variant="outline" :disabled="exporting || !query.data.value?.total" @click="exportWithdrawals">
+              {{ exporting ? t("exporting") : t("export") }}
+            </Button>
+            <select
+              v-model="status"
+              :aria-label="t('allStatuses')"
+              class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option :value="undefined">{{ t("allStatuses") }}</option>
+              <option v-for="value in statuses" :key="value" :value="value">
+                {{ withdrawalStatusLabel(value) }} ({{ query.data.value?.comptesParStatut[value] ?? 0 }})
+              </option>
+            </select>
+            <select
+              v-model="payoutStatus"
+              :aria-label="t('allPayoutStatuses')"
+              class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option :value="undefined">{{ t("allPayoutStatuses") }}</option>
+              <option v-for="value in statusesPsp" :key="value" :value="value">
+                {{ payoutStatusLabel(value) }}
+              </option>
+            </select>
+          </div>
         </div>
-        <select
-          v-model="status"
-          :aria-label="t('allStatuses')"
-          class="h-9 rounded-md border border-input bg-background px-3 text-sm"
-        >
-          <option :value="undefined">{{ t("allStatuses") }}</option>
-          <option v-for="value in statuses" :key="value" :value="value">{{ value.replaceAll("_", " ") }}</option>
-        </select>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <Input v-model="recherche" :placeholder="t('searchWithdrawal')" />
+          <label class="grid gap-1 text-xs text-muted-foreground"
+            >{{ t("dateBasedOn") }}
+            <select v-model="champDate" class="h-10 rounded-md border border-input bg-background px-3 text-sm">
+              <option value="demande">{{ t("requestDate") }}</option>
+              <option value="decision">{{ t("decisionDate") }}</option>
+              <option value="reversement">{{ t("payoutDate") }}</option>
+            </select>
+          </label>
+          <label class="grid gap-1 text-xs text-muted-foreground"
+            >{{ t("from") }}<Input v-model="dateDebut" type="date"
+          /></label>
+          <label class="grid gap-1 text-xs text-muted-foreground"
+            >{{ t("to") }}<Input v-model="dateFin" type="date"
+          /></label>
+          <label class="grid gap-1 text-xs text-muted-foreground"
+            >{{ t("minAmount") }}<Input v-model.number="montantMin" type="number" min="0"
+          /></label>
+          <label class="grid gap-1 text-xs text-muted-foreground"
+            >{{ t("maxAmount") }}<Input v-model.number="montantMax" type="number" min="0"
+          /></label>
+        </div>
       </div>
+      <ApiErrorCard v-if="exportError" :error="exportError" />
       <ApiErrorCard v-if="query.error.value" :error="query.error.value" @retry="() => void query.refetch()" />
       <div v-else-if="query.isPending.value" class="grid gap-3">
         <div v-for="n in 5" :key="n" class="h-28 animate-pulse rounded-xl bg-card" />
@@ -345,6 +590,21 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "unavailableProof": "Unavailable (purged or security scan pending)",
     "shop": "Shop account",
     "allShops": "All shops — select a shop to view its ledger",
+    "available": "Available",
+    "held": "Held",
+    "availableTotal": "Available seller balance (all shops)",
+    "heldTotal": "Held funds (all shops)",
+    "pendingRequests": "Withdrawal requests to review",
+    "reconciliationRequired": "PSP payouts requiring reconciliation",
+    "shopsOverview": "Shop balances and actions",
+    "loadingOverview": "Loading shop finance overview…",
+    "searchShop": "Search shop or seller",
+    "noShops": "No shops found.",
+    "pendingShort": "To review",
+    "reconciliationShort": "To reconcile",
+    "selectedShop": "Selected shop ledger is shown below.",
+    "chooseShop": "Select a shop above to view its ledger.",
+    "clearShop": "Clear selection",
     "payments": "Payments and PSP reconciliation",
     "refunds": "Returns and refunds",
     "decidedAt": "Decision date",
@@ -362,6 +622,42 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "withdrawals": "Withdrawal requests",
     "count": "{count} request(s)",
     "allStatuses": "All statuses",
+    "allPayoutStatuses": "All payout statuses",
+    "searchWithdrawal": "Search reference, shop or seller",
+    "dateBasedOn": "Date field",
+    "requestDate": "Request date",
+    "decisionDate": "Decision date",
+    "payoutDate": "Payout date",
+    "from": "From",
+    "to": "To",
+    "minAmount": "Minimum amount (XAF)",
+    "maxAmount": "Maximum amount (XAF)",
+    "export": "Export CSV",
+    "exporting": "Preparing CSV…",
+    "exportLimit": "More than 10,000 rows: narrow the filters before exporting.",
+    "exportIncomplete": "The export is incomplete. Retry or narrow the date range.",
+    "withdrawalReference": "Withdrawal reference",
+    "seller": "Seller",
+    "createdAt": "Request date",
+    "withdrawalStatus": "Withdrawal status",
+    "amount": "Amount (XAF)",
+    "pspReference": "PSP reference",
+    "withdrawalStatuses": {
+      "demande": "Requested",
+      "approuve": "Approved",
+      "refuse": "Refused",
+      "reverse": "Paid",
+      "echec": "Failed",
+      "annule": "Cancelled"
+    },
+    "payoutStatuses": {
+      "prepare": "Prepared",
+      "soumission_en_cours": "Submission in progress",
+      "soumis": "Submitted",
+      "reussi": "Succeeded",
+      "echec": "Failed",
+      "verification_requise": "Reconciliation required"
+    },
     "empty": "No withdrawal request for this filter.",
     "destination": "Destination",
     "payoutStatus": "Payout status",
@@ -382,6 +678,21 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "unavailableProof": "Indisponible (purgée ou analyse de sécurité non validée)",
     "shop": "Compte boutique",
     "allShops": "Toutes les boutiques — choisir pour consulter le registre",
+    "available": "Disponible",
+    "held": "Gelé",
+    "availableTotal": "Solde vendeur disponible (toutes boutiques)",
+    "heldTotal": "Fonds gelés (toutes boutiques)",
+    "pendingRequests": "Demandes de retrait à examiner",
+    "reconciliationRequired": "Reversements PSP à rapprocher",
+    "shopsOverview": "Soldes et actions par boutique",
+    "loadingOverview": "Chargement de la synthèse des boutiques…",
+    "searchShop": "Rechercher une boutique ou un vendeur",
+    "noShops": "Aucune boutique trouvée.",
+    "pendingShort": "À examiner",
+    "reconciliationShort": "À rapprocher",
+    "selectedShop": "Le registre de la boutique sélectionnée s’affiche ci-dessous.",
+    "chooseShop": "Sélectionnez une boutique ci-dessus pour consulter son registre.",
+    "clearShop": "Retirer la sélection",
     "payments": "Paiements et rapprochements PSP",
     "refunds": "Retours et remboursements",
     "decidedAt": "Date de décision",
@@ -399,6 +710,42 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "withdrawals": "Demandes de retrait",
     "count": "{count} demande(s)",
     "allStatuses": "Tous les statuts",
+    "allPayoutStatuses": "Tous les statuts de reversement",
+    "searchWithdrawal": "Rechercher une référence, boutique ou vendeur",
+    "dateBasedOn": "Date concernée",
+    "requestDate": "Date de demande",
+    "decisionDate": "Date de décision",
+    "payoutDate": "Date de reversement",
+    "from": "Du",
+    "to": "Au",
+    "minAmount": "Montant minimum (FCFA)",
+    "maxAmount": "Montant maximum (FCFA)",
+    "export": "Exporter CSV",
+    "exporting": "Préparation du CSV…",
+    "exportLimit": "Plus de 10 000 lignes : précisez les filtres avant d’exporter.",
+    "exportIncomplete": "L’export est incomplet. Réessayez ou réduisez la période.",
+    "withdrawalReference": "Référence retrait",
+    "seller": "Vendeur",
+    "createdAt": "Date de demande",
+    "withdrawalStatus": "Statut retrait",
+    "amount": "Montant (FCFA)",
+    "pspReference": "Référence PSP",
+    "withdrawalStatuses": {
+      "demande": "Demandée",
+      "approuve": "Approuvée",
+      "refuse": "Refusée",
+      "reverse": "Versée",
+      "echec": "Échec",
+      "annule": "Annulée"
+    },
+    "payoutStatuses": {
+      "prepare": "Préparé",
+      "soumission_en_cours": "Soumission en cours",
+      "soumis": "Soumis",
+      "reussi": "Réussi",
+      "echec": "Échec",
+      "verification_requise": "Rapprochement requis"
+    },
     "empty": "Aucune demande de retrait dans ce filtre.",
     "destination": "Destination",
     "payoutStatus": "Statut PSP",

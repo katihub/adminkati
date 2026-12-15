@@ -674,7 +674,7 @@
       "storeReviews": "({rating}) {count} reviews",
       "promoDebut": "Discount starts",
       "promoFin": "Discount ends",
-      "promoHint": "Leave empty for “already running” and “no end date”. A discount with no end stays up until someone removes it.",
+      "promoHint": "This price and its dates drive the Promotions and Sales pages for the historical catalogue. Leave empty for “already running” and “no end date”. A discount with no end stays up until someone removes it.",
       "pickDate": "Pick a date",
       "clearDate": "Clear date",
       "promoIncoherente": "The reference price must be higher than the displayed price: below it, this is not a discount but a typing error, and the database refuses it.",

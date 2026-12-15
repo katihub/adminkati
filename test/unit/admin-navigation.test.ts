@@ -1,5 +1,6 @@
 import type { PublicSession, Role } from "../../app/types/session"
 import { describe, expect, it } from "vitest"
+import { operationsDomainByTab } from "../../app/utils/admin-destinations"
 import {
   adminNavigationItems,
   isAdminNavigationItemActive,
@@ -18,6 +19,13 @@ function sessionWith(...roles: Role[]): PublicSession {
 
 function idsFor(session: PublicSession | null) {
   return visibleAdminNavigationItems(session).map(item => item.id)
+}
+
+function operationTabsFor(session: PublicSession) {
+  return visibleAdminNavigationItems(session)
+    .flatMap(item => item.children ?? [])
+    .flatMap(item => (typeof item.query?.tab === "string" ? [item.query.tab] : []))
+    .sort()
 }
 
 describe("admin navigation visibility", () => {
@@ -39,6 +47,16 @@ describe("admin navigation visibility", () => {
     expect(sellers?.children?.map(item => item.id)).toEqual(["seller-trust"])
     expect(sellers?.to).toBe("/operations?tab=seller-trust")
   })
+  it("shows a counter every operations module enabled for their role", () => {
+    expect(operationTabsFor(sessionWith("comptoir"))).toEqual([
+      "cash-registers",
+      "customer-requests",
+      "kati-review",
+      "marketplace-catalogue",
+      "marketplace-disputes",
+      "seller-trust",
+    ])
+  })
   it("gives direction every business domain destination", () => {
     expect(idsFor(sessionWith("direction"))).toEqual([
       "pilotage",
@@ -53,13 +71,14 @@ describe("admin navigation visibility", () => {
     ])
   })
 
-  it("withholds direction-only logistics and finance destinations from a counter", () => {
+  it("shows a counter finance access but withholds direction-only logistics destinations", () => {
     expect(idsFor(sessionWith("comptoir"))).toEqual([
       "pilotage",
       "commerce",
       "catalogue",
       "sellers",
       "clients",
+      "finance",
       "marketing",
       "administration",
     ])
@@ -77,8 +96,30 @@ describe("admin navigation visibility", () => {
     expect(idsFor(null)).toEqual(["administration"])
   })
 
-  it("gives a KATI focal point its shops and the administration (team directory, user accounts), but no dashboard", () => {
-    expect(idsFor(sessionWith("point_focal"))).toEqual(["focal", "administration"])
+  it("gives a KATI focal point only the operational domains and modules they can access", () => {
+    const session = sessionWith("point_focal")
+    expect(idsFor(session)).toEqual([
+      "focal",
+      "commerce",
+      "catalogue",
+      "sellers",
+      "clients",
+      "logistics",
+      "administration",
+    ])
+    expect(operationTabsFor(session)).toEqual([
+      "focal-shops",
+      "kati-express",
+      "marketplace-catalogue",
+      "marketplace-disputes",
+      "marketplace-quotes",
+      "products-to-check",
+      "reported-reviews",
+      "seller-messages",
+      "seller-onboarding",
+      "shop-agents",
+      "verified-offers",
+    ])
   })
 
   it("adds the focal point's shops to a counter who also holds the role", () => {
@@ -89,6 +130,8 @@ describe("admin navigation visibility", () => {
       "catalogue",
       "sellers",
       "clients",
+      "logistics",
+      "finance",
       "marketing",
       "administration",
     ])
@@ -103,25 +146,51 @@ describe("admin navigation model", () => {
   it("structures each business domain with direct operational destinations", () => {
     const children = (id: string) => adminNavigationItems.find(item => item.id === id)?.children?.map(item => item.id)
 
-    expect(children("commerce")).toEqual(["orders", "quotes"])
+    expect(children("commerce")).toEqual(["orders", "quotes", "marketplace-quotes"])
     expect(children("catalogue")).toEqual([
       "products",
       "taxonomy",
       "products-to-check",
       "catalogue-moderation",
       "catalogue-offers",
+      "verified-offers",
     ])
-    expect(children("sellers")).toEqual(["seller-onboarding", "shop-agents", "seller-trust"])
-    expect(children("clients")).toEqual(["customer-directory", "customer-assistance", "reported-reviews", "disputes"])
+    expect(children("sellers")).toEqual([
+      "seller-onboarding",
+      "shop-agents",
+      "seller-messages",
+      "focal-points",
+      "seller-trust",
+    ])
+    expect(children("clients")).toEqual([
+      "customer-directory",
+      "customer-assistance",
+      "customer-requests",
+      "kati-review",
+      "reported-reviews",
+      "disputes",
+    ])
     expect(children("logistics")).toEqual([
       "kati-express",
       "delivery-fees",
+      "agency-route-fees",
       "localities",
       "order-services",
       "refused-lines",
     ])
-    expect(children("finance")).toEqual(["cash-registers", "seller-finance", "installment-plans", "kati-points"])
-    expect(children("marketing")).toEqual(["content", "site-texts", "outbound-notifications"])
+    expect(children("finance")).toEqual([
+      "cash-registers",
+      "payment-gateway",
+      "seller-finance",
+      "installment-plans",
+      "kati-points",
+    ])
+    expect(children("marketing")).toEqual([
+      "content",
+      "site-texts",
+      "outbound-notifications",
+      "marketplace-advertising",
+    ])
     expect(children("administration")).toEqual([
       "team",
       "user-accounts",
@@ -169,6 +238,53 @@ describe("admin navigation model", () => {
         query: { tab: "seller-onboarding" },
       }),
     ).toBe(false)
+  })
+
+  it("provides one dedicated sidebar link for every operations selector module", () => {
+    const links = adminNavigationItems.flatMap(item => item.children ?? [])
+    const operationTabs = links.flatMap(link => (typeof link.query?.tab === "string" ? [link.query.tab] : [])).sort()
+
+    expect(operationTabs).toEqual(
+      [
+        "agency-route-fees",
+        "cash-registers",
+        "customer-requests",
+        "delivery-fees",
+        "focal-points",
+        "focal-shops",
+        "installment-plans",
+        "kati-express",
+        "kati-points",
+        "kati-review",
+        "legal-closure",
+        "localities",
+        "marketplace-advertising",
+        "marketplace-catalogue",
+        "marketplace-disputes",
+        "marketplace-offers",
+        "marketplace-pilot",
+        "marketplace-quotes",
+        "marketplace-categories",
+        "order-services",
+        "outbound-notifications",
+        "payment-gateway",
+        "products-to-check",
+        "refused-lines",
+        "reported-reviews",
+        "seller-finance",
+        "seller-messages",
+        "seller-onboarding",
+        "seller-trust",
+        "shop-agents",
+        "verified-offers",
+      ].sort(),
+    )
+    expect(operationsDomainByTab["kati-review"]).toBe("clients")
+    expect(operationsDomainByTab["kati-points"]).toBe("finance")
+    for (const link of links.filter(link => typeof link.query?.tab === "string")) {
+      expect(link.routeNames).toContain("operations")
+      expect(operationsDomainByTab[link.query!.tab as string]).toBeDefined()
+    }
   })
 
   it("keeps destination ids and deep links unique", () => {

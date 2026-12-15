@@ -214,7 +214,7 @@
       "document": "Document",
       "documents": {
         "recapitulatif": "Récapitulatif de commande",
-        "facture": "Facture client",
+        "facture": "Facture commerciale (non fiscale)",
         "bon-preparation": "Bon de préparation"
       },
       "language": "Langue",

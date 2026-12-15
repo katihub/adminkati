@@ -60,6 +60,7 @@
     "allProductOffers": "Toutes les offres de ce produit",
     "price": "Prix de vente (FCFA)",
     "referencePrice": "Prix de référence (FCFA)",
+    "promoHelp": "Pour afficher l’offre dans Promotions et Soldes, indiquez un prix de référence supérieur au prix de vente. La remise s’affiche si l’offre est publiée et disponible.",
     "moq": "Minimum commandable",
     "warranty": "Garantie (mois)",
     "delay": "Livraison maximale (jours)",

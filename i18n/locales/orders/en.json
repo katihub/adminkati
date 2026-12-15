@@ -214,7 +214,7 @@
       "document": "Document",
       "documents": {
         "recapitulatif": "Order summary",
-        "facture": "Customer invoice",
+        "facture": "Commercial invoice (not a tax invoice)",
         "bon-preparation": "Packing slip"
       },
       "language": "Language",

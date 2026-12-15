@@ -75,3 +75,50 @@ export interface CaisseValidationResult extends CaisseMutationResult {
   /** Present only when the already-validated branch returns its loaded ecarts. */
   ecarts?: CaisseEcart[]
 }
+
+export type CaisseTransactionStatus = "confirmee" | "attente" | "echec"
+
+export interface CaisseTransactionFilters {
+  statut: CaisseTransactionStatus
+  boutiqueId: string | null
+  moyen: string | null
+  fournisseur: string | null
+  recherche: string | null
+  du: string | null
+  au: string | null
+  page: number
+  parPage: number
+}
+
+export interface CaisseTransaction {
+  id: string
+  source: "passerelle" | "encaissement"
+  statut: CaisseTransactionStatus
+  statutDetail: string
+  montant: number
+  moyen: string
+  operateur: string | null
+  fournisseur: string | null
+  creeLe: string
+  reference: string
+  commandeId: string | null
+  client: { nom: string | null; courriel: string | null; telephone: string | null }
+  boutiques: Array<{ id: string; nom: string }>
+  produits: Array<{ nom: string; quantite: number; boutique: string | null }>
+  remboursements: Array<{ id: string; reference: string; libelle: string; date: string; montant: number }>
+}
+
+export interface CaisseTransactionsPage {
+  elements: CaisseTransaction[]
+  pagination: { page: number; parPage: number; total: number }
+  compteurs: Record<CaisseTransactionStatus, number>
+  montantsConfirmes: number
+  boutiques: Array<{
+    id: string
+    nom: string
+    soldeDisponibleFcfa: number
+    soldeGeleFcfa: number
+  }>
+  moyens: string[]
+  fournisseurs: string[]
+}

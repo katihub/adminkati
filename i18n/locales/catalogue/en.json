@@ -60,6 +60,7 @@
     "allProductOffers": "All offers for this product",
     "price": "Sale price (FCFA)",
     "referencePrice": "Reference price (FCFA)",
+    "promoHelp": "To show this offer in Promotions and Sales, set a reference price higher than the sale price. The discount appears when the offer is published and available.",
     "moq": "Minimum order quantity",
     "warranty": "Warranty (months)",
     "delay": "Maximum delivery (days)",

@@ -674,7 +674,7 @@
       "storeReviews": "({rating}) {count} avis",
       "promoDebut": "Début de la remise",
       "promoFin": "Fin de la remise",
-      "promoHint": "Laissez vide pour « déjà commencée » et « sans terme ». Une remise sans fin reste affichée jusqu'à ce que quelqu'un la retire.",
+      "promoHint": "Ce prix et ses dates alimentent les pages Promotions et Soldes du catalogue historique. Laissez vide pour « déjà commencée » et « sans terme ». Une remise sans fin reste affichée jusqu'à ce que quelqu'un la retire.",
       "pickDate": "Choisir une date",
       "clearDate": "Effacer la date",
       "promoIncoherente": "Le prix de référence doit être supérieur au prix affiché : en dessous, ce n'est pas une promotion mais une erreur de saisie, et la base la refuse.",

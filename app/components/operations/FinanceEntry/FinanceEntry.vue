@@ -14,7 +14,9 @@ const money = computed(
       <strong class="text-sm">{{ transaction.libelle }}</strong
       ><time class="text-xs text-muted-foreground">{{ formatDateCourte(transaction.creeLe, locale) }}</time>
     </div>
-    <p class="break-all font-mono text-xs text-muted-foreground">{{ transaction.type }} · {{ transaction.id }}</p>
+    <p class="break-all font-mono text-xs text-muted-foreground">
+      {{ transaction.type }} · {{ transaction.cleIdempotence }} · {{ transaction.id }}
+    </p>
     <p v-if="transaction.sousCommandeId" class="break-all text-xs text-muted-foreground">
       {{ t("order") }} : {{ transaction.sousCommandeId }}
     </p>

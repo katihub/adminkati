@@ -3,7 +3,11 @@ import type { KatiExpressShipment, KatiExpressSuggestion } from "@/composables/u
 import { toast } from "vue-sonner"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useKatiExpressAssign, useKatiExpressSuggestions } from "@/composables/useKatiExpress"
+import {
+  useKatiExpressAssign,
+  useKatiExpressConfirmDelivery,
+  useKatiExpressSuggestions,
+} from "@/composables/useKatiExpress"
 import { apiErrorText } from "@/utils/api-error"
 
 /**
@@ -15,6 +19,7 @@ const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const query = useKatiExpressSuggestions(() => shipment.id)
 const assign = useKatiExpressAssign()
+const confirmDelivery = useKatiExpressConfirmDelivery()
 const ASSIGNABLE = ["planifiee", "a_affecter", "reportee", "echec", "affectee"]
 const assignable = computed(() => ASSIGNABLE.includes(shipment.statut))
 const suggestions = computed(() => query.data.value?.suggestions ?? [])
@@ -27,6 +32,17 @@ async function choose(suggestion: KatiExpressSuggestion) {
   try {
     await assign.mutateAsync({ expeditionId: shipment.id, agentId: suggestion.agentId })
     toast.success(t("katiExpress.assigned", { name: suggestion.nom, reference: shipment.reference }))
+    emit("close")
+  } catch (cause) {
+    toast.error(apiErrorText(cause, t))
+  }
+}
+
+async function confirmAdministrativeDelivery() {
+  if (!window.confirm(t("katiExpress.confirmDeliveryQuestion", { reference: shipment.reference }))) return
+  try {
+    await confirmDelivery.mutateAsync(shipment.id)
+    toast.success(t("katiExpress.confirmDeliverySuccess", { reference: shipment.reference }))
     emit("close")
   } catch (cause) {
     toast.error(apiErrorText(cause, t))
@@ -45,6 +61,23 @@ async function choose(suggestion: KatiExpressSuggestion) {
     </div>
 
     <OperationsKatiExpressShipmentFacts :shipment="shipment" />
+
+    <section v-if="shipment.statut === 'en_livraison'" class="rounded-xl border border-border bg-muted/40 p-3">
+      <p class="text-sm font-medium">{{ t("katiExpress.confirmDeliveryTitle") }}</p>
+      <p class="mt-1 text-xs text-muted-foreground">{{ t("katiExpress.confirmDeliveryHelp") }}</p>
+      <Button
+        v-if="shipment.montantACollecterFcfa === 0"
+        class="mt-3"
+        variant="outline"
+        :disabled="confirmDelivery.isPending.value"
+        data-testid="kati-express-confirm-delivery"
+        @click="confirmAdministrativeDelivery"
+        >{{
+          t(confirmDelivery.isPending.value ? "katiExpress.confirmingDelivery" : "katiExpress.confirmDelivery")
+        }}</Button
+      >
+      <p v-else class="mt-2 text-xs text-destructive">{{ t("katiExpress.confirmDeliveryPaymentRequired") }}</p>
+    </section>
 
     <p v-if="!assignable" class="text-sm text-muted-foreground">{{ carriedBy }}</p>
     <template v-else>

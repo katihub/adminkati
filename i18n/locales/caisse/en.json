@@ -96,6 +96,87 @@
       "cannotCountOwn": "You opened this caisse — someone else must count it",
       "cannotValidateOwn": "You opened this caisse — someone else must validate it",
       "needsDiscrepancyFirst": "Name the discrepancy before validating"
+    },
+    "tabs": {
+      "label": "Cash workspaces",
+      "transactions": "Platform transactions",
+      "reconciliation": "Cash remittances"
+    },
+    "transactions": {
+      "title": "Platform transactions",
+      "help": "Confirmed, pending and failed payments. Amounts remain at their original transaction level; multi-shop orders are not artificially split. Seller balances come from the financial ledger.",
+      "shop": "Shop",
+      "allShops": "All shops",
+      "method": "Payment method",
+      "allMethods": "All methods",
+      "provider": "Provider",
+      "allProviders": "All providers",
+      "from": "From",
+      "to": "To",
+      "search": "Search",
+      "searchPlaceholder": "Reference, ID, customer, product…",
+      "shopBalances": "Seller balances from the financial ledger",
+      "available": "Available",
+      "held": "Held",
+      "confirmedTotal": "Confirmed collections in period",
+      "export": "Export CSV",
+      "exporting": "Preparing CSV…",
+      "exportReady": "CSV export downloaded.",
+      "exportLimit": "More than 10,000 rows match these filters. Narrow the date range before exporting.",
+      "empty": "No transactions match these filters.",
+      "date": "Date",
+      "transaction": "Transaction / order",
+      "shopProducts": "Shop and products",
+      "customer": "Payer",
+      "statusTitle": "Payment status",
+      "amount": "Amount",
+      "noShop": "No associated shop",
+      "unknownCustomer": "No customer name recorded",
+      "refunds": "{count} refund(s) recorded for this order",
+      "needsReview": "Needs reconciliation",
+      "page": "Page {page} of {pages} · {total} transactions",
+      "previous": "Previous",
+      "next": "Next",
+      "source": {
+        "passerelle": "Mobile payment",
+        "encaissement": "Recorded collection"
+      },
+      "providers": {
+        "keypay": "KeyPay",
+        "kratospay": "KratosPay",
+        "manuel": "Direct collection"
+      },
+      "status": {
+        "confirmee": "Confirmed",
+        "attente": "Pending",
+        "echec": "Failed"
+      },
+      "providerStatuses": {
+        "SUCCESSFUL": "Payment confirmed",
+        "CREATED": "Request created",
+        "PENDING": "Awaiting confirmation",
+        "FAILED": "Declined",
+        "EXPIRED": "Expired",
+        "UNRECOVERABLE": "Manual reconciliation required",
+        "CONFIRMED": "Collection recorded"
+      },
+      "csv": {
+        "date": "Date",
+        "transactionId": "Transaction ID",
+        "reference": "Reference",
+        "status": "Status",
+        "providerStatus": "Provider status",
+        "amount": "Amount XAF",
+        "method": "Method",
+        "operator": "Operator",
+        "provider": "Provider",
+        "customerName": "Customer name",
+        "customerEmail": "Customer email",
+        "customerPhone": "Customer phone",
+        "shops": "Shops",
+        "products": "Products",
+        "refunds": "Refunds recorded"
+      }
     }
   }
 }

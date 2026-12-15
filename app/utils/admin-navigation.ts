@@ -29,9 +29,20 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
     id: "focal",
     labelKey: "admin.navigation.focal",
     to: adminDestinations.focal,
-    routeNames: [],
+    routeNames: ["operations"],
     icon: "ph:map-pin-area",
     roles: ["point_focal"],
+    children: [
+      {
+        id: "focal-shops",
+        labelKey: "operations.tabs.focalShops.label",
+        to: "/operations?tab=focal-shops",
+        routeNames: ["operations"],
+        icon: "ph:map-pin-area",
+        roles: ["point_focal"],
+        query: { tab: "focal-shops" },
+      },
+    ],
   },
   {
     id: "commerce",
@@ -39,7 +50,7 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
     to: adminDestinations.commerce,
     routeNames: ["orders"],
     icon: "ph:shopping-bag",
-    roles: ["direction", "gestionnaire", "comptoir", "preparation", "livreur"],
+    roles: ["direction", "gestionnaire", "comptoir", "preparation", "livreur", "point_focal"],
     children: [
       {
         id: "orders",
@@ -59,6 +70,15 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         roles: ["direction", "gestionnaire", "comptoir"],
         query: { quote: true },
       },
+      {
+        id: "marketplace-quotes",
+        labelKey: "operations.tabs.marketplaceQuotes.label",
+        to: "/operations?tab=marketplace-quotes",
+        routeNames: ["operations"],
+        icon: "ph:file-text",
+        roles: ["direction", "gestionnaire", "point_focal"],
+        query: { tab: "marketplace-quotes" },
+      },
     ],
   },
   {
@@ -67,7 +87,7 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
     to: adminDestinations.catalogue,
     routeNames: ["products", "legacy-products", "taxonomy"],
     icon: "ph:book-open",
-    roles: ["direction", "gestionnaire", "comptoir"],
+    roles: ["direction", "gestionnaire", "comptoir", "point_focal"],
     children: [
       {
         id: "products",
@@ -101,7 +121,7 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         to: "/operations?tab=marketplace-catalogue",
         routeNames: ["operations"],
         icon: "ph:checks",
-        roles: ["direction", "gestionnaire", "comptoir"],
+        roles: ["direction", "gestionnaire", "comptoir", "point_focal"],
         query: { tab: "marketplace-catalogue" },
       },
       {
@@ -113,6 +133,15 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         roles: ["direction", "gestionnaire"],
         query: { tab: "marketplace-offers" },
       },
+      {
+        id: "verified-offers",
+        labelKey: "operations.tabs.verifiedOffers.label",
+        to: "/operations?tab=verified-offers",
+        routeNames: ["operations"],
+        icon: "ph:seal-check",
+        roles: ["direction", "gestionnaire", "point_focal"],
+        query: { tab: "verified-offers" },
+      },
     ],
   },
   {
@@ -121,7 +150,7 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
     to: adminDestinations.sellers,
     routeNames: [],
     icon: "ph:storefront",
-    roles: ["direction", "gestionnaire", "comptoir"],
+    roles: ["direction", "gestionnaire", "comptoir", "point_focal"],
     children: [
       {
         id: "seller-onboarding",
@@ -129,7 +158,7 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         to: "/operations?tab=seller-onboarding",
         routeNames: ["operations"],
         icon: "ph:storefront",
-        roles: ["direction", "gestionnaire"],
+        roles: ["direction", "gestionnaire", "point_focal"],
         query: { tab: "seller-onboarding" },
       },
       {
@@ -138,8 +167,26 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         to: "/operations?tab=shop-agents",
         routeNames: ["operations"],
         icon: "ph:user-check",
-        roles: ["direction", "gestionnaire"],
+        roles: ["direction", "gestionnaire", "point_focal"],
         query: { tab: "shop-agents" },
+      },
+      {
+        id: "seller-messages",
+        labelKey: "operations.tabs.sellerMessages.label",
+        to: "/operations?tab=seller-messages",
+        routeNames: ["operations"],
+        icon: "ph:chats-teardrop",
+        roles: ["direction", "gestionnaire", "point_focal"],
+        query: { tab: "seller-messages" },
+      },
+      {
+        id: "focal-points",
+        labelKey: "operations.tabs.focalPoints.label",
+        to: "/operations?tab=focal-points",
+        routeNames: ["operations"],
+        icon: "ph:users-three",
+        roles: ["direction", "gestionnaire"],
+        query: { tab: "focal-points" },
       },
       {
         id: "seller-trust",
@@ -158,7 +205,7 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
     to: adminDestinations.clients,
     routeNames: ["users", "assistant"],
     icon: "ph:users",
-    roles: ["direction", "gestionnaire", "comptoir"],
+    roles: ["direction", "gestionnaire", "comptoir", "point_focal"],
     children: [
       {
         id: "customer-directory",
@@ -177,12 +224,30 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         roles: ["direction", "gestionnaire", "comptoir"],
       },
       {
+        id: "customer-requests",
+        labelKey: "operations.tabs.customerRequests.label",
+        to: "/operations?tab=customer-requests",
+        routeNames: ["operations"],
+        icon: "ph:chats-circle",
+        roles: ["direction", "gestionnaire", "comptoir"],
+        query: { tab: "customer-requests" },
+      },
+      {
+        id: "kati-review",
+        labelKey: "assistant.kati.tab",
+        to: "/operations?tab=kati-review",
+        routeNames: ["operations"],
+        icon: "ph:sparkle",
+        roles: ["direction", "gestionnaire", "comptoir"],
+        query: { tab: "kati-review" },
+      },
+      {
         id: "reported-reviews",
         labelKey: "admin.navigation.items.reportedReviews",
         to: "/operations?tab=reported-reviews",
         routeNames: ["operations"],
         icon: "ph:star",
-        roles: ["direction", "gestionnaire"],
+        roles: ["direction", "gestionnaire", "point_focal"],
         query: { tab: "reported-reviews" },
       },
       {
@@ -191,7 +256,7 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         to: "/operations?tab=marketplace-disputes",
         routeNames: ["operations"],
         icon: "ph:warning",
-        roles: ["direction", "gestionnaire", "comptoir"],
+        roles: ["direction", "gestionnaire", "comptoir", "point_focal"],
         query: { tab: "marketplace-disputes" },
       },
     ],
@@ -202,7 +267,7 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
     to: adminDestinations.logistics,
     routeNames: [],
     icon: "ph:truck",
-    roles: ["direction", "gestionnaire"],
+    roles: ["direction", "gestionnaire", "point_focal"],
     children: [
       {
         id: "kati-express",
@@ -210,7 +275,7 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         to: "/operations?tab=kati-express",
         routeNames: ["operations"],
         icon: "ph:moped",
-        roles: ["direction", "gestionnaire"],
+        roles: ["direction", "gestionnaire", "point_focal"],
         query: { tab: "kati-express" },
       },
       {
@@ -266,7 +331,7 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
     to: adminDestinations.finance,
     routeNames: ["caisse"],
     icon: "ph:wallet",
-    roles: ["direction", "gestionnaire"],
+    roles: ["direction", "gestionnaire", "comptoir"],
     children: [
       {
         id: "cash-registers",
@@ -274,8 +339,17 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         to: "/operations?tab=cash-registers",
         routeNames: ["operations"],
         icon: "ph:cash-register",
-        roles: ["direction", "gestionnaire"],
+        roles: ["direction", "gestionnaire", "comptoir"],
         query: { tab: "cash-registers" },
+      },
+      {
+        id: "payment-gateway",
+        labelKey: "operations.tabs.paymentGateway.label",
+        to: "/operations?tab=payment-gateway",
+        routeNames: ["operations"],
+        icon: "ph:credit-card",
+        roles: ["direction", "gestionnaire"],
+        query: { tab: "payment-gateway" },
       },
       {
         id: "seller-finance",
@@ -338,6 +412,15 @@ export const adminNavigationItems: readonly AdminNavigationItem[] = [
         icon: "ph:bell",
         roles: ["direction", "gestionnaire"],
         query: { tab: "outbound-notifications" },
+      },
+      {
+        id: "marketplace-advertising",
+        labelKey: "operations.tabs.marketplaceAdvertising.label",
+        to: "/operations?tab=marketplace-advertising",
+        routeNames: ["operations"],
+        icon: "ph:megaphone",
+        roles: ["direction", "gestionnaire"],
+        query: { tab: "marketplace-advertising" },
       },
     ],
   },

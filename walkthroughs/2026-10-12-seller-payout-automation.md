@@ -34,3 +34,14 @@ Le reversement vendeur n'est plus une confirmation manuelle. Une demande approuv
 ## Production evidence still required
 
 Le module ne doit etre declare certifie qu'apres activation live du service payout, installation des secrets, transfert controle, reception du webhook, perte simulee du webhook suivie d'un rapprochement, et verification du recu et de l'ecriture comptable. Le protocole est dans `../BackendKati/deploiement/CERTIFICATION_FAPSHI.md`.
+
+## Extension du suivi Finance vendeurs — 15 decembre 2026
+
+- La page admin affiche maintenant les soldes disponibles et geles, les demandes a examiner et les reversements a rapprocher, avec recherche et pagination par boutique. Ces soldes proviennent toujours des ecritures du registre.
+- Le registre d'une boutique est filtre et pagine cote serveur par type, compte, sens, periode, montant et recherche de reference/libelle. Les soldes courants restent independants de ces filtres.
+- Les demandes de retrait sont filtrables par boutique, statut de retrait, statut PSP, plage de montant, reference et periode. Le champ de date selectionnable est la demande, la decision ou le reversement. Les compteurs de statut restent visibles.
+- Les deux listes proposent un export CSV des resultats filtres, limite a 10 000 lignes par export; les valeurs protegees contre les formules CSV sont exportees avec les criteres appliques.
+- La consultation de la synthese, du registre et de la liste des retraits est journalisee; les retraits et actions de reversement restent reserves a la direction.
+- API ajoutee : `GET /marketplace/finance/administration/synthese`; les filtres de registre sont disponibles sur `GET /marketplace/finance/administration/boutiques/:boutiqueId`, et les filtres de retraits sur `GET /marketplace/finance/retraits`.
+- Index de lecture ajoutes pour la pagination chronologique du registre et la recherche des ecritures d'une boutique : `../BackendKati/prisma/migrations/20261215094500_finance_seller_registry_indexes`.
+- Verification de cette extension : validation Prisma et build Nest reussis; 3 suites finance ciblees (15 tests), typecheck Nuxt et lint Oxlint cibles reussis. La migration doit etre appliquee dans chaque environnement de deploiement.

@@ -50,6 +50,7 @@ function save() {
   <form class="flex flex-col gap-4" @submit.prevent="save">
     <h3 class="font-semibold">{{ t("catalogue.editOffer") }}</h3>
     <p class="text-xs text-muted-foreground">{{ t("catalogue.stockHelp") }}</p>
+    <p class="text-xs text-muted-foreground">{{ t("catalogue.promoHelp") }}</p>
     <ApiErrorCard v-if="error" :error="error" @retry="save" />
     <fieldset :disabled="saving" class="grid min-w-0 gap-4 sm:grid-cols-2">
       <PointsOfSaleField v-for="item in fields" :key="item.key" v-slot="{ field }" :label="item.label"

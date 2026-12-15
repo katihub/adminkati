@@ -232,12 +232,20 @@ export interface SellerWithdrawalsPage {
   total: number
   page: number
   taille: number
+  comptesParStatut: Partial<Record<SellerWithdrawalStatus, number>>
   elements: SellerWithdrawal[]
 }
 
 export interface SellerWithdrawalFilters {
   boutiqueId?: string
   statut?: SellerWithdrawalStatus
+  statutReversement?: SellerPayoutStatus
+  dateDebut?: string
+  dateFin?: string
+  champDate?: "demande" | "decision" | "reversement"
+  montantMinFcfa?: number
+  montantMaxFcfa?: number
+  recherche?: string
   page?: number
   taille?: number
 }

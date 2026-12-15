@@ -101,6 +101,9 @@ describe("caisse workspace", () => {
 
     const wrapper = await mountSuspended(OperationsPage, { route: ROUTE })
     await flushPromises()
+    expect(wrapper.get("[data-testid='cash-register-tab-transactions']").attributes("aria-selected")).toBe("true")
+    await wrapper.get("[data-testid='cash-register-tab-reconciliation']").trigger("click")
+    await flushPromises()
 
     expect(wrapper.find("[data-testid='caisse-detail-empty']").exists()).toBe(true)
 
@@ -117,6 +120,8 @@ describe("caisse workspace", () => {
     seedCaisseDetail(second)
 
     const wrapper = await mountSuspended(OperationsPage, { route: ROUTE })
+    await flushPromises()
+    await wrapper.get("[data-testid='cash-register-tab-reconciliation']").trigger("click")
     await flushPromises()
 
     expect(wrapper.get("[data-caisse-id='caisse-1']").attributes("aria-pressed")).toBe("true")
@@ -136,6 +141,8 @@ describe("caisse workspace", () => {
 
     const wrapper = await mountSuspended(OperationsPage, { route: `${ROUTE}?caisse=caisse-2` })
     await flushPromises()
+    await wrapper.get("[data-testid='cash-register-tab-reconciliation']").trigger("click")
+    await flushPromises()
 
     expect(wrapper.get("[data-caisse-id='caisse-2']").attributes("aria-pressed")).toBe("true")
     expect(wrapper.get("[data-caisse-id='caisse-1']").attributes("aria-pressed")).toBe("false")
@@ -153,6 +160,8 @@ describe("caisse workspace", () => {
     seedCaisseDetail(second)
 
     const wrapper = await mountSuspended(OperationsPage, { route: ROUTE })
+    await flushPromises()
+    await wrapper.get("[data-testid='cash-register-tab-reconciliation']").trigger("click")
     await flushPromises()
 
     await wrapper.get("[data-caisse-id='caisse-2']").trigger("click")

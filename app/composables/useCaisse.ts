@@ -6,6 +6,8 @@ import type {
   CaisseDiscrepancyResult,
   CaisseEncours,
   CaisseListItem,
+  CaisseTransactionFilters,
+  CaisseTransactionsPage,
   CaisseValidationResult,
 } from "@/types/api/caisse"
 import type { MaybeRefOrGetter } from "vue"
@@ -38,6 +40,15 @@ export function useCaisseEncours() {
   return useQuery<CaisseEncours[]>({
     queryKey: apiQueryKeys.caisse.encours,
     queryFn: () => apiFetch<CaisseEncours[]>("/caisses/encours"),
+  })
+}
+
+export function useCaisseTransactions(filters: MaybeRefOrGetter<CaisseTransactionFilters>) {
+  const apiFetch = useApiFetch()
+  const selected = computed(() => toValue(filters))
+  return useQuery<CaisseTransactionsPage>({
+    queryKey: computed(() => apiQueryKeys.caisse.transactions(selected.value)),
+    queryFn: () => apiFetch<CaisseTransactionsPage>("/caisses/transactions", { query: selected.value }),
   })
 }
 

@@ -11,6 +11,7 @@ import type {
   SellerTrustFilters,
   SellerTrustPage,
 } from "@/types/api/marketplace-operations"
+import type { SellerFinanceOverview } from "@/types/api/seller-finance"
 import type { MaybeRefOrGetter } from "vue"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query"
 import { computed, toValue } from "vue"
@@ -158,6 +159,17 @@ export function useSellerWithdrawals(filters: MaybeRefOrGetter<SellerWithdrawalF
   return useQuery<SellerWithdrawalsPage>({
     queryKey: computed(() => apiQueryKeys.marketplaceOperations.withdrawals(params.value)),
     queryFn: () => apiFetch("/marketplace/finance/retraits", { query: params.value }),
+  })
+}
+
+export function useSellerFinanceOverview(
+  filters: MaybeRefOrGetter<{ recherche?: string; page?: number; taille?: number }>,
+) {
+  const apiFetch = useApiFetch()
+  const params = computed(() => toValue(filters))
+  return useQuery<SellerFinanceOverview>({
+    queryKey: computed(() => [...apiQueryKeys.marketplaceOperations.all, "finance-overview", params.value]),
+    queryFn: () => apiFetch("/marketplace/finance/administration/synthese", { query: params.value }),
   })
 }
 

@@ -96,6 +96,87 @@
       "cannotCountOwn": "Vous avez ouvert cette caisse — quelqu'un d'autre doit la compter",
       "cannotValidateOwn": "Vous avez ouvert cette caisse — quelqu'un d'autre doit la valider",
       "needsDiscrepancyFirst": "Nommez l'écart avant de valider"
+    },
+    "tabs": {
+      "label": "Espaces caisse",
+      "transactions": "Transactions plateforme",
+      "reconciliation": "Remises de caisse"
+    },
+    "transactions": {
+      "title": "Transactions de la plateforme",
+      "help": "Paiements confirmés, en attente ou en échec. Le montant reste celui de la transaction d'origine, sans répartir artificiellement les commandes multi-boutiques. Les soldes vendeurs proviennent du registre financier.",
+      "shop": "Boutique",
+      "allShops": "Toutes les boutiques",
+      "method": "Moyen de paiement",
+      "allMethods": "Tous les moyens",
+      "provider": "Fournisseur",
+      "allProviders": "Tous les fournisseurs",
+      "from": "Du",
+      "to": "Au",
+      "search": "Rechercher",
+      "searchPlaceholder": "Référence, identifiant, client, produit…",
+      "shopBalances": "Soldes vendeurs issus du registre financier",
+      "available": "Disponible",
+      "held": "Gelé",
+      "confirmedTotal": "Encaissements confirmés sur la période",
+      "export": "Exporter CSV",
+      "exporting": "Préparation du CSV…",
+      "exportReady": "Export CSV téléchargé.",
+      "exportLimit": "Plus de 10 000 lignes correspondent à ces filtres. Réduisez la période avant l'export.",
+      "empty": "Aucune transaction ne correspond à ces filtres.",
+      "date": "Date",
+      "transaction": "Transaction / commande",
+      "shopProducts": "Boutique et produits",
+      "customer": "Client payeur",
+      "statusTitle": "Statut du paiement",
+      "amount": "Montant",
+      "noShop": "Aucune boutique associée",
+      "unknownCustomer": "Client sans nom enregistré",
+      "refunds": "{count} remboursement(s) comptabilisé(s) sur commande",
+      "needsReview": "À rapprocher",
+      "page": "Page {page} sur {pages} · {total} transactions",
+      "previous": "Précédente",
+      "next": "Suivante",
+      "source": {
+        "passerelle": "Paiement mobile",
+        "encaissement": "Encaissement enregistré"
+      },
+      "providers": {
+        "keypay": "KeyPay",
+        "kratospay": "KratosPay",
+        "manuel": "Encaissement direct"
+      },
+      "status": {
+        "confirmee": "Confirmée",
+        "attente": "En attente",
+        "echec": "Échec"
+      },
+      "providerStatuses": {
+        "SUCCESSFUL": "Paiement validé",
+        "CREATED": "Demande créée",
+        "PENDING": "Confirmation attendue",
+        "FAILED": "Refusé",
+        "EXPIRED": "Expiré",
+        "UNRECOVERABLE": "Vérification manuelle requise",
+        "CONFIRMED": "Encaissement enregistré"
+      },
+      "csv": {
+        "date": "Date",
+        "transactionId": "ID transaction",
+        "reference": "Référence",
+        "status": "Statut",
+        "providerStatus": "Statut fournisseur",
+        "amount": "Montant FCFA",
+        "method": "Moyen",
+        "operator": "Opérateur",
+        "provider": "Fournisseur",
+        "customerName": "Nom client",
+        "customerEmail": "Courriel client",
+        "customerPhone": "Téléphone client",
+        "shops": "Boutiques",
+        "products": "Produits",
+        "refunds": "Remboursements comptabilisés"
+      }
     }
   }
 }
