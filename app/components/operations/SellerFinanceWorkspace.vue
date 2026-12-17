@@ -31,6 +31,12 @@ const shopId = ref(typeof route.query.boutique === "string" ? route.query.boutiq
 const page = ref(1)
 const shopsPage = ref(1)
 const shopSearch = ref("")
+const manualAmount = ref<number>()
+const manualMode = ref<"especes" | "mobile_money" | "virement">("especes")
+const manualReference = ref("")
+const manualNote = ref("")
+const manualIdempotencyKey = ref("")
+const manualSavedReference = ref("")
 const exportError = ref<unknown>(null)
 const exporting = ref(false)
 const statusesPsp: SellerPayoutStatus[] = [
@@ -46,6 +52,9 @@ watch([status, payoutStatus, dateDebut, dateFin, champDate, montantMin, montantM
 })
 watch(shopSearch, () => {
   shopsPage.value = 1
+})
+watch([shopId, manualAmount, manualMode, manualReference, manualNote], () => {
+  manualIdempotencyKey.value = ""
 })
 watch(
   () => route.query.boutique,
@@ -82,6 +91,7 @@ const overviewFilters = computed(() => ({
   taille: 10,
 }))
 const overviewQuery = useSellerFinanceOverview(overviewFilters)
+const selectedShop = computed(() => overviewQuery.data.value?.boutiques.find(shop => shop.id === shopId.value))
 const filters = computed<SellerWithdrawalFilters>(() => ({
   ...(status.value ? { statut: status.value } : {}),
   ...(payoutStatus.value ? { statutReversement: payoutStatus.value } : {}),
@@ -100,8 +110,14 @@ if (import.meta.server) {
   await Promise.all([overviewQuery.suspense(), query.suspense()].map(read => read.catch(() => undefined)))
   // Errors remain available in each query and are rendered below.
 }
-const { acquireCommissions, decideWithdrawal, initiateTransfer, reconcileTransfer, uploadTransferProof } =
-  useSellerFinanceMutations()
+const {
+  acquireCommissions,
+  recordManualWithdrawal,
+  decideWithdrawal,
+  initiateTransfer,
+  reconcileTransfer,
+  uploadTransferProof,
+} = useSellerFinanceMutations()
 const reasons = reactive<Record<string, string>>({})
 const phones = reactive<Record<string, string>>({})
 const proofFiles = reactive<Record<string, File | undefined>>({})
@@ -115,6 +131,7 @@ const mutationError = computed(
   () =>
     proofError.value ||
     acquireCommissions.error.value ||
+    recordManualWithdrawal.error.value ||
     decideWithdrawal.error.value ||
     initiateTransfer.error.value ||
     reconcileTransfer.error.value ||
@@ -124,12 +141,49 @@ function clearErrors() {
   proofError.value = null
   for (const mutation of [
     acquireCommissions,
+    recordManualWithdrawal,
     decideWithdrawal,
     initiateTransfer,
     reconcileTransfer,
     uploadTransferProof,
   ])
     mutation.reset()
+}
+function submitManualWithdrawal() {
+  const shop = selectedShop.value
+  const amount = manualAmount.value
+  const motif = manualNote.value.trim()
+  if (
+    !shop ||
+    !Number.isSafeInteger(amount) ||
+    !amount ||
+    amount < 5_000 ||
+    amount > shop.soldes.disponibleFcfa ||
+    motif.length < 5
+  )
+    return
+  const cleIdempotence = manualIdempotencyKey.value || crypto.randomUUID()
+  manualIdempotencyKey.value = cleIdempotence
+  manualSavedReference.value = ""
+  recordManualWithdrawal.mutate(
+    {
+      boutiqueId: shop.id,
+      cleIdempotence,
+      montantFcfa: amount,
+      mode: manualMode.value,
+      ...(manualReference.value.trim() ? { referenceExterne: manualReference.value.trim() } : {}),
+      motif,
+    },
+    {
+      onSuccess: resultat => {
+        manualSavedReference.value = resultat.reference
+        manualAmount.value = undefined
+        manualReference.value = ""
+        manualNote.value = ""
+        manualIdempotencyKey.value = ""
+      },
+    },
+  )
 }
 async function downloadProof(withdrawalId: string, proof: { id: string; nomCapture: string }) {
   proofError.value = null
@@ -183,7 +237,8 @@ async function exportWithdrawals() {
         item.statut,
         item.reversementPsp?.statut,
         item.montantFcfa,
-        item.documentDestination.type,
+        item.documentDestination?.type ??
+          (item.modeReversementManuel ? manualModeLabel(item.modeReversementManuel) : "—"),
         item.referenceExterne,
         item.reversementPsp?.transId,
       ]),
@@ -201,6 +256,19 @@ function reject(id: string) {
 }
 function transferLabel(payoutStatus: string | undefined) {
   return payoutStatus === "echec" ? t("retryTransfer") : t("startTransfer")
+}
+
+function manualModeLabel(mode: string) {
+  switch (mode) {
+    case "especes":
+      return t("manualModes.especes")
+    case "mobile_money":
+      return t("manualModes.mobile_money")
+    case "virement":
+      return t("manualModes.virement")
+    default:
+      return "—"
+  }
 }
 
 function transfer(id: string) {
@@ -346,6 +414,70 @@ function proofUrl(withdrawalId: string, proofId: string) {
         >
       </div>
       <OperationsFinanceLedger v-if="shopId" :key="shopId" :shop-id="shopId" />
+      <section v-if="shopId && selectedShop" class="space-y-3 rounded-xl border border-border bg-card p-5 shadow-sm">
+        <div>
+          <h3 class="font-heading text-lg font-semibold">{{ t("manualWithdrawalTitle") }}</h3>
+          <p class="text-sm text-muted-foreground">
+            {{
+              t("manualWithdrawalHelp", {
+                shop: selectedShop.nom,
+                amount: money.format(selectedShop.soldes.disponibleFcfa),
+              })
+            }}
+          </p>
+        </div>
+        <div class="grid gap-3 md:grid-cols-2">
+          <label class="grid gap-1 text-xs text-muted-foreground">
+            {{ t("amount") }}
+            <Input
+              v-model.number="manualAmount"
+              type="number"
+              min="5000"
+              :max="selectedShop.soldes.disponibleFcfa"
+              step="1"
+            />
+          </label>
+          <label class="grid gap-1 text-xs text-muted-foreground">
+            {{ t("manualMode") }}
+            <select v-model="manualMode" class="h-10 rounded-md border border-input bg-background px-3 text-sm">
+              <option value="especes">{{ t("manualModes.especes") }}</option>
+              <option value="mobile_money">{{ t("manualModes.mobile_money") }}</option>
+              <option value="virement">{{ t("manualModes.virement") }}</option>
+            </select>
+          </label>
+          <label class="grid gap-1 text-xs text-muted-foreground">
+            {{ t("externalReferenceOptional") }}
+            <Input v-model="manualReference" maxlength="160" />
+          </label>
+          <label class="grid gap-1 text-xs text-muted-foreground md:col-span-2">
+            {{ t("manualReason") }}
+            <textarea
+              v-model="manualNote"
+              maxlength="1000"
+              rows="3"
+              class="rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p v-if="manualSavedReference" class="text-sm text-success" role="status">
+            {{ t("manualWithdrawalSaved", { reference: manualSavedReference }) }}
+          </p>
+          <Button
+            :disabled="
+              recordManualWithdrawal.isPending.value ||
+              !Number.isSafeInteger(manualAmount) ||
+              !manualAmount ||
+              manualAmount < 5000 ||
+              manualAmount > selectedShop.soldes.disponibleFcfa ||
+              manualNote.trim().length < 5
+            "
+            @click="submitManualWithdrawal"
+          >
+            {{ recordManualWithdrawal.isPending.value ? t("manualWithdrawalSaving") : t("recordManualWithdrawal") }}
+          </Button>
+        </div>
+      </section>
       <ApiErrorCard v-if="mutationError" :error="mutationError" @retry="clearErrors" />
       <div
         v-if="acquireCommissions.data.value"
@@ -442,11 +574,22 @@ function proofUrl(withdrawalId: string, proofId: string) {
           <dl class="mt-4 grid gap-3 border-t border-border pt-4 text-sm sm:grid-cols-3">
             <div>
               <dt class="text-muted-foreground">{{ t("destination") }}</dt>
-              <dd class="font-medium">{{ item.documentDestination.type.toUpperCase() }}</dd>
+              <dd class="font-medium">
+                {{
+                  item.documentDestination?.type.toUpperCase() ??
+                  (item.modeReversementManuel ? manualModeLabel(item.modeReversementManuel) : "—")
+                }}
+              </dd>
             </div>
             <div>
               <dt class="text-muted-foreground">{{ t("payoutStatus") }}</dt>
-              <dd class="font-medium">{{ item.reversementPsp?.statut.replaceAll("_", " ") ?? t("notStarted") }}</dd>
+              <dd class="font-medium">
+                {{
+                  item.modeReversementManuel
+                    ? t("manualPaid")
+                    : (item.reversementPsp?.statut.replaceAll("_", " ") ?? t("notStarted"))
+                }}
+              </dd>
             </div>
             <div>
               <dt class="text-muted-foreground">{{ t("bankReference") }}</dt>
@@ -615,7 +758,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "next": "Next",
     "eyebrow": "Seller financial cycle",
     "title": "Commissions, holds and transfers",
-    "description": "Acquisition closes eligible sales. Every payout requires a decision and verifiable evidence.",
+    "description": "Acquisition closes eligible sales. Every payout is recorded: PSP transfers with proof or justified off-platform withdrawals.",
     "calculating": "Calculating…",
     "acquire": "Acquire commissions",
     "acquired": "{count} commission(s) acquired, {amount} credited to sellers.",
@@ -660,8 +803,18 @@ function proofUrl(withdrawalId: string, proofId: string) {
     },
     "empty": "No withdrawal request for this filter.",
     "destination": "Destination",
+    "manualWithdrawalTitle": "Record an off-platform withdrawal",
+    "manualWithdrawalHelp": "Record money already paid outside KatiHub to {shop}. Available balance: {amount}.",
+    "manualMode": "Payment method",
+    "manualModes": { "especes": "Cash", "mobile_money": "Mobile Money", "virement": "Bank transfer" },
+    "externalReferenceOptional": "External reference (optional)",
+    "manualReason": "Details / recipient (required)",
+    "recordManualWithdrawal": "Record paid withdrawal",
+    "manualWithdrawalSaving": "Recording…",
+    "manualWithdrawalSaved": "Withdrawal recorded ({reference}).",
     "payoutStatus": "Payout status",
     "notStarted": "Not started",
+    "manualPaid": "Manual payment confirmed",
     "bankReference": "Bank reference",
     "refusalReason": "Required reason for rejection",
     "reject": "Reject and release",
@@ -703,7 +856,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "next": "Suivant",
     "eyebrow": "Cycle financier vendeur",
     "title": "Commissions, gels et reversements",
-    "description": "L’acquisition clôt les ventes éligibles. Chaque sortie exige une décision et une preuve vérifiable.",
+    "description": "L’acquisition clôt les ventes éligibles. Chaque sortie est tracée : reversement PSP avec preuve ou retrait hors plateforme justifié.",
     "calculating": "Calcul…",
     "acquire": "Acquérir les commissions",
     "acquired": "{count} commission(s) acquise(s), {amount} crédités aux vendeurs.",
@@ -747,9 +900,19 @@ function proofUrl(withdrawalId: string, proofId: string) {
       "verification_requise": "Rapprochement requis"
     },
     "empty": "Aucune demande de retrait dans ce filtre.",
-    "destination": "Destination",
+    "destination": "Destination / mode de paiement",
+    "manualWithdrawalTitle": "Enregistrer un retrait hors plateforme",
+    "manualWithdrawalHelp": "Comptabilisez un montant déjà remis hors KatiHub à {shop}. Solde disponible : {amount}.",
+    "manualMode": "Mode de paiement",
+    "manualModes": { "especes": "Espèces", "mobile_money": "Mobile Money", "virement": "Virement bancaire" },
+    "externalReferenceOptional": "Référence externe (facultative)",
+    "manualReason": "Détails / bénéficiaire (obligatoire)",
+    "recordManualWithdrawal": "Enregistrer le retrait payé",
+    "manualWithdrawalSaving": "Enregistrement…",
+    "manualWithdrawalSaved": "Retrait enregistré ({reference}).",
     "payoutStatus": "Statut PSP",
     "notStarted": "Non démarré",
+    "manualPaid": "Paiement manuel confirmé",
     "bankReference": "Référence bancaire",
     "refusalReason": "Motif obligatoire en cas de refus",
     "reject": "Refuser et dégeler",

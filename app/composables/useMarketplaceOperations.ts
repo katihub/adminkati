@@ -185,6 +185,32 @@ export function useSellerFinanceMutations() {
       }),
     onSuccess: invalidate,
   })
+  const recordManualWithdrawal = useMutation<
+    { reference: string },
+    Error,
+    {
+      boutiqueId: string
+      cleIdempotence: string
+      montantFcfa: number
+      mode: "especes" | "mobile_money" | "virement"
+      referenceExterne?: string
+      motif: string
+    }
+  >({
+    mutationFn: (body: {
+      boutiqueId: string
+      cleIdempotence: string
+      montantFcfa: number
+      mode: "especes" | "mobile_money" | "virement"
+      referenceExterne?: string
+      motif: string
+    }) =>
+      apiWrite<{ reference: string }>("/marketplace/finance/retraits/hors-systeme", {
+        method: "POST",
+        body,
+      }),
+    onSuccess: invalidate,
+  })
   const decideWithdrawal = useMutation({
     mutationFn: ({ id, decision, motif }: { id: string; decision: "approuve" | "refuse"; motif?: string }) =>
       apiWrite(`/marketplace/finance/retraits/${encodeURIComponent(id)}/decision`, {
@@ -224,7 +250,14 @@ export function useSellerFinanceMutations() {
       }),
     onSuccess: invalidate,
   })
-  return { acquireCommissions, decideWithdrawal, initiateTransfer, reconcileTransfer, uploadTransferProof }
+  return {
+    acquireCommissions,
+    recordManualWithdrawal,
+    decideWithdrawal,
+    initiateTransfer,
+    reconcileTransfer,
+    uploadTransferProof,
+  }
 }
 
 export function buildSellerPayoutProofFormData(file: File) {

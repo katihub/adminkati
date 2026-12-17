@@ -215,6 +215,7 @@ export interface SellerWithdrawal {
   statut: SellerWithdrawalStatus
   motifDecision: string | null
   referenceExterne: string | null
+  modeReversementManuel: "especes" | "mobile_money" | "virement" | null
   preuveStockageCle: string | null
   preuveEmpreinteSha256: string | null
   preuveMime: string | null
@@ -223,7 +224,7 @@ export interface SellerWithdrawal {
   decideLe: string | null
   reverseLe: string | null
   boutique: { id: string; nom: string; vendeur: { id: string; nomLegal: string } }
-  documentDestination: { id: string; type: string; stockageCle: string; expireLe: string | null }
+  documentDestination: { id: string; type: string; stockageCle: string; expireLe: string | null } | null
   reversementPsp: SellerPayout | null
   piecesJustificatives: SellerPayoutProof[]
 }
