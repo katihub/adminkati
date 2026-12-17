@@ -116,8 +116,7 @@ export interface CaisseTransactionsPage {
   boutiques: Array<{
     id: string
     nom: string
-    soldeDisponibleFcfa: number
-    soldeGeleFcfa: number
+    soldeCommandesFcfa: number
   }>
   moyens: string[]
   fournisseurs: string[]

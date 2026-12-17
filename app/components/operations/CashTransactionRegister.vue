@@ -67,11 +67,7 @@ const balanceShops = computed(() => {
   return [...(query.data.value?.boutiques ?? [])]
     .filter(shop => !search || shop.nom.toLocaleLowerCase(locale.value).includes(search))
     .sort((a, b) => {
-      const totalA = a.soldeDisponibleFcfa + a.soldeGeleFcfa
-      const totalB = b.soldeDisponibleFcfa + b.soldeGeleFcfa
-      return (
-        totalB - totalA || b.soldeDisponibleFcfa - a.soldeDisponibleFcfa || a.nom.localeCompare(b.nom, locale.value)
-      )
+      return b.soldeCommandesFcfa - a.soldeCommandesFcfa || a.nom.localeCompare(b.nom, locale.value)
     })
 })
 
@@ -286,6 +282,7 @@ function ledgerMovementAmount(sens: string, montant: number) {
 
       <div v-if="query.data.value?.boutiques.length" class="mt-4">
         <h3 class="mb-2 text-sm font-semibold">{{ t("caisse.transactions.shopBalances") }}</h3>
+        <p class="mb-3 text-xs text-muted-foreground">{{ t("caisse.transactions.balanceHelp") }}</p>
         <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           <button
             v-for="shop in balanceShops"
@@ -300,13 +297,7 @@ function ledgerMovementAmount(sens: string, montant: number) {
             <strong class="block truncate text-sm">{{ shop.nom }}</strong>
             <span class="mt-2 block text-sm font-semibold">
               {{ t("caisse.transactions.totalBalance") }} ·
-              {{ amountFormatter(shop.soldeDisponibleFcfa + shop.soldeGeleFcfa) }}
-            </span>
-            <span class="mt-1 block text-xs text-muted-foreground">
-              {{ t("caisse.transactions.available") }} · {{ amountFormatter(shop.soldeDisponibleFcfa) }}
-            </span>
-            <span class="block text-xs text-muted-foreground">
-              {{ t("caisse.transactions.held") }} · {{ amountFormatter(shop.soldeGeleFcfa) }}
+              {{ amountFormatter(shop.soldeCommandesFcfa) }}
             </span>
           </button>
         </div>
@@ -330,7 +321,7 @@ function ledgerMovementAmount(sens: string, montant: number) {
           </div>
           <div v-if="ledgerQuery.data.value" class="flex flex-wrap gap-3 text-sm">
             <span>
-              <strong>{{ t("caisse.transactions.totalBalance") }}</strong> ·
+              <strong>{{ t("caisse.transactions.ledgerTotalBalance") }}</strong> ·
               {{
                 amountFormatter(
                   ledgerQuery.data.value.boutique.soldeDisponibleFcfa + ledgerQuery.data.value.boutique.soldeGeleFcfa,

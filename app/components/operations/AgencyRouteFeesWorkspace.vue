@@ -37,11 +37,12 @@ const run = useToastAction()
 const creating = ref(false)
 const editing = ref<AgencyRouteFee | null>(null)
 const deleting = ref<AgencyRouteFee | null>(null)
-const form = reactive({ villeDepartId: "", villeArriveeId: "", taux: "" })
+const form = reactive({ villeDepartId: "", villeArriveeId: "", taux: "", minimum: "0" })
 const formOpen = computed(() => creating.value || Boolean(editing.value))
 const pending = computed(() => Object.values(mutations).some(mutation => mutation.isPending.value))
 const activeCities = computed(() => (localities.data.value ?? []).filter(city => city.active))
 const tauxBps = computed(() => Math.round(Number(form.taux) * 100))
+const minimumFcfa = computed(() => Number(form.minimum))
 const formInvalid = computed(
   () =>
     !activeCities.value.some(city => city.id === form.villeDepartId) ||
@@ -50,12 +51,17 @@ const formInvalid = computed(
     String(form.taux).trim() === "" ||
     !Number.isInteger(tauxBps.value) ||
     tauxBps.value < 0 ||
-    tauxBps.value > 10_000,
+    tauxBps.value > 10_000 ||
+    String(form.minimum).trim() === "" ||
+    !Number.isSafeInteger(minimumFcfa.value) ||
+    minimumFcfa.value < 0 ||
+    minimumFcfa.value > 2_147_483_647,
 )
 const percent = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2, style: "percent" }))
+const fcfa = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }))
 
 function openCreate() {
-  Object.assign(form, { villeDepartId: "", villeArriveeId: "", taux: "" })
+  Object.assign(form, { villeDepartId: "", villeArriveeId: "", taux: "", minimum: "0" })
   editing.value = null
   creating.value = true
 }
@@ -65,6 +71,7 @@ function openEdit(route: AgencyRouteFee) {
     villeDepartId: route.villeDepartId,
     villeArriveeId: route.villeArriveeId,
     taux: String(route.tauxBps / 100),
+    minimum: String(route.minimumFcfa),
   })
   creating.value = false
   editing.value = route
@@ -79,13 +86,21 @@ async function submit() {
   if (formInvalid.value) return
   const current = editing.value
   const done = current
-    ? await run(() => mutations.update.mutateAsync({ id: current.id, body: { tauxBps: tauxBps.value } }), t("updated"))
+    ? await run(
+        () =>
+          mutations.update.mutateAsync({
+            id: current.id,
+            body: { tauxBps: tauxBps.value, minimumFcfa: minimumFcfa.value },
+          }),
+        t("updated"),
+      )
     : await run(
         () =>
           mutations.create.mutateAsync({
             villeDepartId: form.villeDepartId,
             villeArriveeId: form.villeArriveeId,
             tauxBps: tauxBps.value,
+            minimumFcfa: minimumFcfa.value,
           }),
         t("created"),
       )
@@ -148,7 +163,12 @@ async function confirmDelete() {
                 <h3 class="font-heading font-semibold">{{ route.villeDepart }} → {{ route.villeArrivee }}</h3>
                 <Badge v-if="!route.actif" variant="outline">{{ t("inactive") }}</Badge>
               </div>
-              <p class="text-sm text-muted-foreground">{{ percent.format(route.tauxBps / 10_000) }}</p>
+              <p class="text-sm text-muted-foreground">
+                {{ percent.format(route.tauxBps / 10_000) }}
+                <template v-if="route.minimumFcfa > 0">
+                  · {{ t("minimumSummary", { amount: fcfa.format(route.minimumFcfa) }) }}
+                </template>
+              </p>
             </div>
             <div class="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" :disabled="pending" @click="openEdit(route)">{{ t("edit") }}</Button>
@@ -217,10 +237,23 @@ async function confirmDelete() {
               max="100"
               step="0.01"
             />
-            <p v-if="form.villeDepartId && form.villeDepartId === form.villeArriveeId" class="text-xs text-destructive">
-              {{ t("differentCities") }}
-            </p>
           </div>
+          <div class="flex flex-col gap-2">
+            <Label for="agency-route-minimum">{{ t("minimum") }}</Label>
+            <Input
+              id="agency-route-minimum"
+              v-model="form.minimum"
+              data-testid="agency-route-minimum"
+              type="number"
+              required
+              min="0"
+              max="2147483647"
+              step="1"
+            />
+          </div>
+          <p v-if="form.villeDepartId && form.villeDepartId === form.villeArriveeId" class="text-xs text-destructive">
+            {{ t("differentCities") }}
+          </p>
         </div>
         <DialogFooter>
           <Button variant="outline" :disabled="pending" @click="closeForm">{{ t("cancel") }}</Button>
@@ -256,7 +289,7 @@ async function confirmDelete() {
 <i18n lang="json">
 {
   "en": {
-    "help": "Configure a percentage for each directed travel-agency route.",
+    "help": "Configure the percentage and minimum fee for each directed travel-agency route.",
     "paymentRule": "The shop city is the departure; the customer explicitly chooses the arrival. Full payment remains required.",
     "create": "New route",
     "empty": "No agency route is configured.",
@@ -267,11 +300,13 @@ async function confirmDelete() {
     "delete": "Delete",
     "createTitle": "New agency route",
     "editTitle": "Edit agency route",
-    "formHelp": "The percentage applies to the products of each shop using this route.",
+    "formHelp": "The fee is the greater of the percentage of products and the route minimum.",
     "departure": "Departure city",
     "arrival": "Arrival city",
     "chooseCity": "Choose a city…",
     "rate": "Percentage (%)",
+    "minimum": "Minimum fee (FCFA)",
+    "minimumSummary": "minimum {amount} FCFA",
     "differentCities": "Departure and arrival must be different.",
     "cancel": "Cancel",
     "save": "Save",
@@ -284,7 +319,7 @@ async function confirmDelete() {
     "deleteHelp": "Past orders keep their frozen rate. A referenced route must be deactivated instead."
   },
   "fr": {
-    "help": "Paramétrez un pourcentage pour chaque trajet directionnel d’expédition en agence.",
+    "help": "Paramétrez le pourcentage et le montant minimum pour chaque trajet directionnel d’expédition en agence.",
     "paymentRule": "La ville de la boutique est le départ ; le client choisit explicitement l’arrivée. Le paiement complet reste obligatoire.",
     "create": "Nouveau trajet",
     "empty": "Aucun trajet agence n’est paramétré.",
@@ -295,11 +330,13 @@ async function confirmDelete() {
     "delete": "Supprimer",
     "createTitle": "Nouveau trajet agence",
     "editTitle": "Modifier le trajet agence",
-    "formHelp": "Le pourcentage s’applique aux produits de chaque boutique utilisant ce trajet.",
+    "formHelp": "Les frais correspondent au montant le plus élevé entre le pourcentage des produits et le minimum du trajet.",
     "departure": "Ville de départ",
     "arrival": "Ville d’arrivée",
     "chooseCity": "Choisissez une ville…",
     "rate": "Pourcentage (%)",
+    "minimum": "Montant minimum (FCFA)",
+    "minimumSummary": "minimum {amount} FCFA",
     "differentCities": "Le départ et l’arrivée doivent être différents.",
     "cancel": "Annuler",
     "save": "Enregistrer",
