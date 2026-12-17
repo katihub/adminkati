@@ -143,12 +143,12 @@ export interface CommandeListItem {
   clientTelephone?: string | null
 
   /**
-   * Did the CUSTOMER confirm they received it. Not a claim the shop can make
-   * on its own behalf: the backend refuses `livree`/`retiree` without it, and
-   * refuses `sans_preuve`/`echec_livraison` once it is set. An operator who
-   * cannot see this flag picks a closure motive blind.
+   * Did the CUSTOMER confirm they received it. Kept distinct from the
+   * administrative confirmation below.
    */
   confirmeParClient: boolean
+  /** Reception confirmed by an administrator after observing the handover. */
+  confirmeParEquipe?: boolean
   motifCloture: MotifCloture | null
   /** The courier this order was handed to, `null` until the counter names one. */
   livreur: CommandeLivreur | null
@@ -165,7 +165,7 @@ export interface CommandeLivreur {
  * Mirrors `projeterCommandeAnnuaire` (`commandes.reponse.ts:158-189`) in the backend.
  *
  * NOT `Omit<CommandeListItem, "lignes">`: the annuaire projection never carries
- * `confirmeParClient`, `motifCloture`, or `livreur` at all — those are detail-only
+ * `confirmeParClient`, `confirmeParEquipe`, `motifCloture`, or `livreur` at all — those are detail-only
  * fields on `CommandeListItem`, and claiming them here let callers read `undefined`
  * as if it were meaningful.
  */
@@ -235,6 +235,8 @@ export interface AdvanceOrderInput {
   vers: StatutCommande
   motif?: string
   motifCloture?: MotifCloture
+  /** Only direction/management may set this when closing with a confirmed handover. */
+  confirmerReceptionEquipe?: boolean
   /**
    * Required to move a `domicile` order into `en_remise`: the backend answers
    * 400 without it. The goods change hands there, and whoever takes them is

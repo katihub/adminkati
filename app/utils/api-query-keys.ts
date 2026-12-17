@@ -58,6 +58,8 @@ export const apiQueryKeys = {
     encours: [...caisse, "encours"] as const,
     detail: (id: string) => [...caisse, id] as const,
     transactions: (params: QueryParams = {}) => [...caisse, "transactions", params] as const,
+    shopLedger: (id: string | null | undefined, params: QueryParams = {}) =>
+      [...caisse, "transactions", "boutique", id, "registre", params] as const,
   },
   orders: {
     all: orders,

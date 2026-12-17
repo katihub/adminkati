@@ -75,6 +75,27 @@ describe("orders transition dialog", () => {
     wrapper.unmount()
   })
 
+  it("offers the administrative receipt confirmation only to administrators", async () => {
+    const admin = await mountSuspended(TransitionDialog, {
+      props: {
+        reference: "NT-000042",
+        transition: "close",
+        modeRemise: "domicile" as const,
+        confirmeParClient: false,
+        canConfirmReception: true,
+        recuLe: null,
+        open: true,
+      },
+      attachTo: document.body,
+    })
+    expect(document.body.querySelector("[data-testid='orders-transition-dialog-confirm-equipe']")).not.toBeNull()
+    admin.unmount()
+
+    const operator = await mountDialog("close")
+    expect(document.body.querySelector("[data-testid='orders-transition-dialog-confirm-equipe']")).toBeNull()
+    operator.wrapper.unmount()
+  })
+
   it("sends an optional reason to /avancer for a non-confirmation transition", async () => {
     let observedBody: unknown
     const cleanup = registerEndpoint("/api/v1/commandes/NT-000042/avancer", {

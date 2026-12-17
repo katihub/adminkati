@@ -16,6 +16,7 @@
       "created": "Commande créée",
       "courierAssigned": "Livreur affecté",
       "received": "Réception enregistrée",
+      "receivedByTeam": "Réception confirmée par l’administration",
       "closed": "Commande clôturée"
     },
     "tabs": {
@@ -158,7 +159,10 @@
         "livreurPlaceholder": "Choisir le livreur",
         "livreurHint": "La commande part à domicile : nommez qui l'emporte. Lui seul pourra la lire, l'encaisser et la clore.",
         "receptionConfirmee": "Le client a confirmé avoir reçu cette commande{date}. Clôturez en « livrée » ou « retirée ».",
-        "receptionAbsente": "Le client n'a pas encore confirmé la réception : seules « sans preuve », « échec de livraison » ou « retrait expiré » sont acceptées.",
+        "receptionConfirmeeEquipe": "La réception a été confirmée par l’équipe{date}. Clôturez avec un motif de remise.",
+        "receptionAbsente": "Le client n'a pas encore confirmé la réception. Sans confirmation administrative d’une remise constatée, seules « sans preuve », « échec de livraison » ou « retrait expiré » sont acceptées.",
+        "confirmReceptionEquipe": "Confirmer la réception en tant qu’administrateur",
+        "confirmReceptionEquipeHint": "En cochant cette case, vous certifiez que la remise a bien eu lieu. Cette confirmation sera enregistrée au nom de l’équipe.",
         "stockConflictTitle": "Certaines références ne sont plus disponibles",
         "driftTitle": "Les prix ont changé depuis la commande",
         "driftBody": "Le total est passé de {previous} à {proposed}. La commande est revenue à « soumise » : le client doit ré-accepter le nouveau montant avant toute confirmation.",

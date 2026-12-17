@@ -143,6 +143,8 @@ function confirmLivreur() {
       :transition="pendingTransition"
       :mode-remise="order.modeRemise"
       :confirme-par-client="order.confirmeParClient"
+      :confirme-par-equipe="order.confirmeParEquipe"
+      :can-confirm-reception="isAdministration(roles)"
       :recu-le="order.recuLe"
       :product-names="productNames"
     />

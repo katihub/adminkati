@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import type { CaisseTransaction, CaisseTransactionFilters, CaisseTransactionStatus } from "@/types/api/caisse"
+import type {
+  CaisseShopLedgerFilters,
+  CaisseTransaction,
+  CaisseTransactionFilters,
+  CaisseTransactionStatus,
+} from "@/types/api/caisse"
 import { computed, ref } from "vue"
 import { toast } from "vue-sonner"
 import { Button } from "@/components/ui/button"
-import { useCaisseTransactions } from "@/composables/useCaisse"
+import { useCaisseShopLedger, useCaisseTransactions } from "@/composables/useCaisse"
 import { apiErrorText } from "@/utils/api-error"
 import { downloadBlob } from "@/utils/download-file"
 import { formatMontant } from "@/utils/money"
@@ -20,6 +25,8 @@ const startDate = ref(new Date(Date.now() - 29 * 24 * 60 * 60 * 1000).toISOStrin
 const endDate = ref(new Date().toISOString().slice(0, 10))
 const page = ref(1)
 const pageSize = 50
+const ledgerPage = ref(1)
+const ledgerPageSize = 20
 const exporting = ref(false)
 const apiFetch = useApiFetch()
 
@@ -37,14 +44,45 @@ const filters = computed<CaisseTransactionFilters>(() => ({
   parPage: pageSize,
 }))
 const query = useCaisseTransactions(filters)
+const ledgerFilters = computed<CaisseShopLedgerFilters>(() => ({
+  du: filters.value.du,
+  au: filters.value.au,
+  recherche: appliedSearch.value || null,
+  page: ledgerPage.value,
+  parPage: ledgerPageSize,
+}))
+const ledgerQuery = useCaisseShopLedger(
+  computed(() => selectedShop.value || null),
+  ledgerFilters,
+)
 const dateFormatter = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeStyle: "short" }))
 const amountFormatter = computed(() => (amount: number) => formatMontant(amount, locale.value).affiche)
 const tabs: CaisseTransactionStatus[] = ["confirmee", "attente", "echec"]
 const totalPages = computed(() => Math.max(1, Math.ceil((query.data.value?.pagination.total ?? 0) / pageSize)))
+const ledgerTotalPages = computed(() =>
+  Math.max(1, Math.ceil((ledgerQuery.data.value?.pagination.total ?? 0) / ledgerPageSize)),
+)
+const balanceShops = computed(() => {
+  const search = searchInput.value.trim().toLocaleLowerCase(locale.value)
+  return [...(query.data.value?.boutiques ?? [])]
+    .filter(shop => !search || shop.nom.toLocaleLowerCase(locale.value).includes(search))
+    .sort((a, b) => {
+      const totalA = a.soldeDisponibleFcfa + a.soldeGeleFcfa
+      const totalB = b.soldeDisponibleFcfa + b.soldeGeleFcfa
+      return (
+        totalB - totalA || b.soldeDisponibleFcfa - a.soldeDisponibleFcfa || a.nom.localeCompare(b.nom, locale.value)
+      )
+    })
+})
 
 function applyFilters() {
   appliedSearch.value = searchInput.value.trim()
+  resetPages()
+}
+
+function resetPages() {
   page.value = 1
+  ledgerPage.value = 1
 }
 
 function selectStatus(value: CaisseTransactionStatus) {
@@ -55,6 +93,7 @@ function selectStatus(value: CaisseTransactionStatus) {
 function toggleShop(shopId: string) {
   selectedShop.value = selectedShop.value === shopId ? "" : shopId
   page.value = 1
+  ledgerPage.value = 1
 }
 
 function csvCell(value: unknown) {
@@ -148,6 +187,10 @@ function refundTotal(transaction: CaisseTransaction) {
 function isUnrecoverable(transaction: CaisseTransaction) {
   return transaction.statutDetail === "UNRECOVERABLE"
 }
+
+function ledgerMovementAmount(sens: string, montant: number) {
+  return sens === "debit" ? -montant : montant
+}
 </script>
 
 <template>
@@ -217,7 +260,7 @@ function isUnrecoverable(transaction: CaisseTransaction) {
             v-model="startDate"
             type="date"
             class="rounded-md border border-input bg-background px-3 py-2"
-            @change="page = 1"
+            @change="resetPages"
           />
         </label>
         <label class="grid gap-1 text-sm">
@@ -226,7 +269,7 @@ function isUnrecoverable(transaction: CaisseTransaction) {
             v-model="endDate"
             type="date"
             class="rounded-md border border-input bg-background px-3 py-2"
-            @change="page = 1"
+            @change="resetPages"
           />
         </label>
       </div>
@@ -243,16 +286,22 @@ function isUnrecoverable(transaction: CaisseTransaction) {
 
       <div v-if="query.data.value?.boutiques.length" class="mt-4">
         <h3 class="mb-2 text-sm font-semibold">{{ t("caisse.transactions.shopBalances") }}</h3>
-        <div class="flex gap-2 overflow-x-auto pb-2">
+        <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           <button
-            v-for="shop in query.data.value.boutiques"
+            v-for="shop in balanceShops"
             :key="shop.id"
             type="button"
-            class="min-w-56 rounded-lg border p-3 text-left hover:border-primary"
+            class="rounded-lg border p-3 text-left hover:border-primary"
             :class="selectedShop === shop.id ? 'border-primary bg-primary/5' : 'border-border bg-background'"
+            :aria-pressed="selectedShop === shop.id"
+            :data-testid="`seller-balance-${shop.id}`"
             @click="toggleShop(shop.id)"
           >
             <strong class="block truncate text-sm">{{ shop.nom }}</strong>
+            <span class="mt-2 block text-sm font-semibold">
+              {{ t("caisse.transactions.totalBalance") }} ·
+              {{ amountFormatter(shop.soldeDisponibleFcfa + shop.soldeGeleFcfa) }}
+            </span>
             <span class="mt-1 block text-xs text-muted-foreground">
               {{ t("caisse.transactions.available") }} · {{ amountFormatter(shop.soldeDisponibleFcfa) }}
             </span>
@@ -260,6 +309,130 @@ function isUnrecoverable(transaction: CaisseTransaction) {
               {{ t("caisse.transactions.held") }} · {{ amountFormatter(shop.soldeGeleFcfa) }}
             </span>
           </button>
+        </div>
+        <p v-if="!balanceShops.length" class="py-4 text-sm text-muted-foreground">
+          {{ t("caisse.transactions.noShopMatches") }}
+        </p>
+      </div>
+
+      <div
+        v-if="selectedShop"
+        class="mt-4 rounded-lg border border-border bg-background p-4"
+        data-testid="seller-ledger-detail"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 class="font-semibold">
+              {{ t("caisse.transactions.ledgerTitle") }} ·
+              {{ ledgerQuery.data.value?.boutique.nom ?? balanceShops.find(shop => shop.id === selectedShop)?.nom }}
+            </h3>
+            <p class="mt-1 text-xs text-muted-foreground">{{ t("caisse.transactions.ledgerHelp") }}</p>
+          </div>
+          <div v-if="ledgerQuery.data.value" class="flex flex-wrap gap-3 text-sm">
+            <span>
+              <strong>{{ t("caisse.transactions.totalBalance") }}</strong> ·
+              {{
+                amountFormatter(
+                  ledgerQuery.data.value.boutique.soldeDisponibleFcfa + ledgerQuery.data.value.boutique.soldeGeleFcfa,
+                )
+              }}
+            </span>
+            <span
+              >{{ t("caisse.transactions.available") }} ·
+              {{ amountFormatter(ledgerQuery.data.value.boutique.soldeDisponibleFcfa) }}</span
+            >
+            <span
+              >{{ t("caisse.transactions.held") }} ·
+              {{ amountFormatter(ledgerQuery.data.value.boutique.soldeGeleFcfa) }}</span
+            >
+          </div>
+        </div>
+
+        <div v-if="ledgerQuery.isPending.value" class="mt-4 h-20 animate-pulse rounded-lg bg-muted" />
+        <ApiErrorCard
+          v-else-if="ledgerQuery.error.value"
+          class="mt-4"
+          :error="ledgerQuery.error.value"
+          @retry="ledgerQuery.refetch()"
+        />
+        <p
+          v-else-if="!ledgerQuery.data.value?.mouvements.length"
+          class="py-8 text-center text-sm text-muted-foreground"
+        >
+          {{ t("caisse.transactions.noLedgerEntries") }}
+        </p>
+        <div v-else class="mt-4 overflow-x-auto">
+          <table class="w-full min-w-[860px] text-left text-sm">
+            <thead class="border-b text-xs uppercase text-muted-foreground">
+              <tr>
+                <th class="px-3 py-2">{{ t("caisse.transactions.date") }}</th>
+                <th class="px-3 py-2">{{ t("caisse.transactions.ledgerOperation") }}</th>
+                <th class="px-3 py-2">{{ t("caisse.transactions.ledgerEntries") }}</th>
+                <th class="px-3 py-2 text-right">{{ t("caisse.transactions.availableAfter") }}</th>
+                <th class="px-3 py-2 text-right">{{ t("caisse.transactions.heldAfter") }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              <tr v-for="movement in ledgerQuery.data.value.mouvements" :key="movement.id" class="align-top">
+                <td class="whitespace-nowrap px-3 py-3">{{ dateFormatter.format(new Date(movement.creeLe)) }}</td>
+                <td class="px-3 py-3">
+                  <strong class="block">{{ movement.libelle }}</strong>
+                  <span class="block text-xs text-muted-foreground">
+                    {{ t(`caisse.transactions.ledgerTypes.${movement.type}`, movement.type) }}
+                  </span>
+                  <span class="block font-mono text-xs text-muted-foreground">{{ movement.reference }}</span>
+                  <span v-if="movement.sousCommandeId" class="block text-xs text-muted-foreground">
+                    {{ t("caisse.transactions.subOrder") }} · {{ movement.sousCommandeId }}
+                  </span>
+                </td>
+                <td class="px-3 py-3">
+                  <ul class="space-y-1">
+                    <li v-for="(entry, index) in movement.ecritures" :key="`${entry.compte}-${index}`">
+                      {{ t(`caisse.transactions.accounts.${entry.compte}`, entry.compte) }} ·
+                      {{ t(`caisse.transactions.ledgerSens.${entry.sens}`, entry.sens) }} ·
+                      <strong>{{ amountFormatter(ledgerMovementAmount(entry.sens, entry.montantFcfa)) }}</strong>
+                      <span v-if="entry.libelle" class="block text-xs text-muted-foreground">{{ entry.libelle }}</span>
+                    </li>
+                  </ul>
+                </td>
+                <td class="whitespace-nowrap px-3 py-3 text-right">
+                  {{ amountFormatter(movement.soldeDisponibleApresFcfa) }}
+                </td>
+                <td class="whitespace-nowrap px-3 py-3 text-right">
+                  {{ amountFormatter(movement.soldeGeleApresFcfa) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-4 flex items-center justify-between gap-3">
+          <span class="text-xs text-muted-foreground">
+            {{
+              t("caisse.transactions.ledgerPage", {
+                page: ledgerQuery.data.value?.pagination.page ?? 1,
+                pages: ledgerTotalPages,
+                total: ledgerQuery.data.value?.pagination.total ?? 0,
+              })
+            }}
+          </span>
+          <div class="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              :disabled="ledgerPage <= 1 || ledgerQuery.isFetching.value"
+              @click="ledgerPage -= 1"
+            >
+              {{ t("caisse.transactions.previous") }}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              :disabled="ledgerPage >= ledgerTotalPages || ledgerQuery.isFetching.value"
+              @click="ledgerPage += 1"
+            >
+              {{ t("caisse.transactions.next") }}
+            </Button>
+          </div>
         </div>
       </div>
     </section>

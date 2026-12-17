@@ -16,6 +16,7 @@
       "created": "Order created",
       "courierAssigned": "Courier assigned",
       "received": "Receipt recorded",
+      "receivedByTeam": "Receipt confirmed by administration",
       "closed": "Order closed"
     },
     "tabs": {
@@ -158,7 +159,10 @@
         "livreurPlaceholder": "Choose the courier",
         "livreurHint": "This order goes out for delivery: name who takes it. They alone will read, collect on and close it.",
         "receptionConfirmee": "The customer confirmed receiving this order{date}. Close it as delivered or collected.",
-        "receptionAbsente": "The customer has not confirmed receipt yet: only “no proof”, “failed delivery” or “expired pickup” will be accepted.",
+        "receptionConfirmeeEquipe": "The team confirmed receipt{date}. Close with a handover reason.",
+        "receptionAbsente": "The customer has not confirmed receipt. Without an administrator confirming an observed handover, only “no proof”, “failed delivery” or “expired pickup” will be accepted.",
+        "confirmReceptionEquipe": "Confirm receipt as an administrator",
+        "confirmReceptionEquipeHint": "By checking this box, you certify the handover took place. This confirmation will be recorded on behalf of the team.",
         "stockConflictTitle": "Some items are no longer available",
         "driftTitle": "Prices changed since the order was placed",
         "driftBody": "The total moved from {previous} to {proposed}. The order went back to submitted: the customer must accept the new amount again before you can confirm.",

@@ -4,14 +4,17 @@ import { computed } from "vue"
 import { formatDateCourte } from "@/utils/dates"
 
 const { order } = defineProps<{
-  order: Pick<CommandeDetail, "creeLe" | "livreurAffecteLe" | "recuLe" | "closeLe" | "motifCloture">
+  order: Pick<
+    CommandeDetail,
+    "creeLe" | "livreurAffecteLe" | "recuLe" | "confirmeParClient" | "confirmeParEquipe" | "closeLe" | "motifCloture"
+  >
 }>()
 const { t, locale } = useI18n()
 const events = computed(() =>
   [
     { id: "created", date: order.creeLe },
     { id: "courierAssigned", date: order.livreurAffecteLe },
-    { id: "received", date: order.recuLe },
+    { id: order.confirmeParEquipe && !order.confirmeParClient ? "receivedByTeam" : "received", date: order.recuLe },
     { id: "closed", date: order.closeLe },
   ]
     .filter((event): event is { id: string; date: string } => Boolean(event.date))

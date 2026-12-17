@@ -122,3 +122,40 @@ export interface CaisseTransactionsPage {
   moyens: string[]
   fournisseurs: string[]
 }
+
+export interface CaisseShopLedgerFilters {
+  du: string | null
+  au: string | null
+  recherche: string | null
+  page: number
+  parPage: number
+}
+
+export interface CaisseShopLedgerPage {
+  boutique: {
+    id: string
+    nom: string
+    soldeDisponibleFcfa: number
+    soldeGeleFcfa: number
+  }
+  mouvements: Array<{
+    id: string
+    type: string
+    reference: string
+    libelle: string
+    creeLe: string
+    commandeId: string | null
+    sousCommandeId: string | null
+    deltaDisponibleFcfa: number
+    deltaGeleFcfa: number
+    soldeDisponibleApresFcfa: number
+    soldeGeleApresFcfa: number
+    ecritures: Array<{
+      sens: string
+      compte: string
+      montantFcfa: number
+      libelle: string | null
+    }>
+  }>
+  pagination: { page: number; parPage: number; total: number }
+}

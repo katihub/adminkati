@@ -6,6 +6,8 @@ import type {
   CaisseDiscrepancyResult,
   CaisseEncours,
   CaisseListItem,
+  CaisseShopLedgerFilters,
+  CaisseShopLedgerPage,
   CaisseTransactionFilters,
   CaisseTransactionsPage,
   CaisseValidationResult,
@@ -49,6 +51,26 @@ export function useCaisseTransactions(filters: MaybeRefOrGetter<CaisseTransactio
   return useQuery<CaisseTransactionsPage>({
     queryKey: computed(() => apiQueryKeys.caisse.transactions(selected.value)),
     queryFn: () => apiFetch<CaisseTransactionsPage>("/caisses/transactions", { query: selected.value }),
+  })
+}
+
+export function useCaisseShopLedger(
+  shopId: MaybeRefOrGetter<string | null>,
+  filters: MaybeRefOrGetter<CaisseShopLedgerFilters>,
+) {
+  const apiFetch = useApiFetch()
+  const selectedShopId = computed(() => toValue(shopId))
+  const selected = computed(() => toValue(filters))
+  return useQuery<CaisseShopLedgerPage>({
+    queryKey: computed(() => apiQueryKeys.caisse.shopLedger(selectedShopId.value, selected.value)),
+    queryFn: () => {
+      const id = selectedShopId.value
+      if (!id) throw new Error("Une boutique doit être sélectionnée pour lire son registre.")
+      return apiFetch<CaisseShopLedgerPage>(`/caisses/transactions/boutiques/${encodeURIComponent(id)}/registre`, {
+        query: selected.value,
+      })
+    },
+    enabled: computed(() => Boolean(selectedShopId.value)),
   })
 }
 
