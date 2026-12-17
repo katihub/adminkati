@@ -277,6 +277,11 @@ function transferLabel(payoutStatus: string | undefined) {
   return payoutStatus === "echec" ? t("retryTransfer") : t("startTransfer")
 }
 
+function openManualPayment() {
+  manualSavedReference.value = ""
+  manualOpen.value = true
+}
+
 function manualModeLabel(mode: string) {
   switch (mode) {
     case "especes":
@@ -321,13 +326,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
           <p class="mt-1 text-sm text-muted-foreground">{{ t("description") }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            @click="
-              manualSavedReference = ''
-              manualOpen = true
-            "
-          >
+          <Button variant="outline" @click="openManualPayment">
             <Icon name="ph:money" class="mr-2" />{{ t("sellerPayment") }}
           </Button>
           <Button :disabled="acquireCommissions.isPending.value" @click="acquireCommissions.mutate(100)"
