@@ -164,12 +164,14 @@ export function useSellerWithdrawals(filters: MaybeRefOrGetter<SellerWithdrawalF
 
 export function useSellerFinanceOverview(
   filters: MaybeRefOrGetter<{ recherche?: string; page?: number; taille?: number }>,
+  enabled: MaybeRefOrGetter<boolean> = true,
 ) {
   const apiFetch = useApiFetch()
   const params = computed(() => toValue(filters))
   return useQuery<SellerFinanceOverview>({
     queryKey: computed(() => [...apiQueryKeys.marketplaceOperations.all, "finance-overview", params.value]),
     queryFn: () => apiFetch("/marketplace/finance/administration/synthese", { query: params.value }),
+    enabled: computed(() => toValue(enabled)),
   })
 }
 
@@ -195,6 +197,7 @@ export function useSellerFinanceMutations() {
       mode: "especes" | "mobile_money" | "virement"
       referenceExterne?: string
       motif: string
+      fichier: File
     }
   >({
     mutationFn: (body: {
@@ -204,10 +207,11 @@ export function useSellerFinanceMutations() {
       mode: "especes" | "mobile_money" | "virement"
       referenceExterne?: string
       motif: string
+      fichier: File
     }) =>
       apiWrite<{ reference: string }>("/marketplace/finance/retraits/hors-systeme", {
         method: "POST",
-        body,
+        body: buildSellerManualPayoutFormData(body),
       }),
     onSuccess: invalidate,
   })
@@ -263,5 +267,25 @@ export function useSellerFinanceMutations() {
 export function buildSellerPayoutProofFormData(file: File) {
   const formData = new FormData()
   formData.append("fichier", file)
+  return formData
+}
+
+function buildSellerManualPayoutFormData(body: {
+  boutiqueId: string
+  cleIdempotence: string
+  montantFcfa: number
+  mode: "especes" | "mobile_money" | "virement"
+  referenceExterne?: string
+  motif: string
+  fichier: File
+}) {
+  const formData = new FormData()
+  formData.append("boutiqueId", body.boutiqueId)
+  formData.append("cleIdempotence", body.cleIdempotence)
+  formData.append("montantFcfa", String(body.montantFcfa))
+  formData.append("mode", body.mode)
+  if (body.referenceExterne) formData.append("referenceExterne", body.referenceExterne)
+  formData.append("motif", body.motif)
+  formData.append("fichier", body.fichier)
   return formData
 }

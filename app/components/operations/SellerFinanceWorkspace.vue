@@ -9,6 +9,14 @@ import type {
 import { computed, reactive, ref, watch } from "vue"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
   useSellerFinanceMutations,
@@ -35,6 +43,10 @@ const manualAmount = ref<number>()
 const manualMode = ref<"especes" | "mobile_money" | "virement">("especes")
 const manualReference = ref("")
 const manualNote = ref("")
+const manualShopId = ref("")
+const manualShopSearch = ref("")
+const manualProof = ref<File>()
+const manualOpen = ref(false)
 const manualIdempotencyKey = ref("")
 const manualSavedReference = ref("")
 const exportError = ref<unknown>(null)
@@ -53,7 +65,7 @@ watch([status, payoutStatus, dateDebut, dateFin, champDate, montantMin, montantM
 watch(shopSearch, () => {
   shopsPage.value = 1
 })
-watch([shopId, manualAmount, manualMode, manualReference, manualNote], () => {
+watch([manualShopId, manualAmount, manualMode, manualReference, manualNote, manualProof], () => {
   manualIdempotencyKey.value = ""
 })
 watch(
@@ -91,7 +103,13 @@ const overviewFilters = computed(() => ({
   taille: 10,
 }))
 const overviewQuery = useSellerFinanceOverview(overviewFilters)
-const selectedShop = computed(() => overviewQuery.data.value?.boutiques.find(shop => shop.id === shopId.value))
+const manualShopFilters = computed(() => ({
+  ...(manualShopSearch.value.trim() ? { recherche: manualShopSearch.value.trim() } : {}),
+  page: 1,
+  taille: 100,
+}))
+const manualShopsQuery = useSellerFinanceOverview(manualShopFilters, manualOpen)
+const manualShop = computed(() => manualShopsQuery.data.value?.boutiques.find(shop => shop.id === manualShopId.value))
 const filters = computed<SellerWithdrawalFilters>(() => ({
   ...(status.value ? { statut: status.value } : {}),
   ...(payoutStatus.value ? { statutReversement: payoutStatus.value } : {}),
@@ -150,17 +168,10 @@ function clearErrors() {
     mutation.reset()
 }
 function submitManualWithdrawal() {
-  const shop = selectedShop.value
+  const shop = manualShop.value
   const amount = manualAmount.value
   const motif = manualNote.value.trim()
-  if (
-    !shop ||
-    !Number.isSafeInteger(amount) ||
-    !amount ||
-    amount < 5_000 ||
-    amount > shop.soldes.disponibleFcfa ||
-    motif.length < 5
-  )
+  if (!shop || !Number.isSafeInteger(amount) || !amount || amount < 5_000 || motif.length < 5 || !manualProof.value)
     return
   const cleIdempotence = manualIdempotencyKey.value || crypto.randomUUID()
   manualIdempotencyKey.value = cleIdempotence
@@ -173,17 +184,25 @@ function submitManualWithdrawal() {
       mode: manualMode.value,
       ...(manualReference.value.trim() ? { referenceExterne: manualReference.value.trim() } : {}),
       motif,
+      fichier: manualProof.value,
     },
     {
       onSuccess: resultat => {
         manualSavedReference.value = resultat.reference
+        manualOpen.value = false
+        manualShopId.value = ""
         manualAmount.value = undefined
+        manualMode.value = "especes"
         manualReference.value = ""
         manualNote.value = ""
+        manualProof.value = undefined
         manualIdempotencyKey.value = ""
       },
     },
   )
+}
+function selectManualProof(event: Event) {
+  manualProof.value = (event.target as HTMLInputElement).files?.[0]
 }
 async function downloadProof(withdrawalId: string, proof: { id: string; nomCapture: string }) {
   proofError.value = null
@@ -301,12 +320,30 @@ function proofUrl(withdrawalId: string, proofId: string) {
           <h2 class="mt-1 font-heading text-xl font-bold">{{ t("title") }}</h2>
           <p class="mt-1 text-sm text-muted-foreground">{{ t("description") }}</p>
         </div>
-        <Button :disabled="acquireCommissions.isPending.value" @click="acquireCommissions.mutate(100)"
-          ><Icon name="ph:calculator" class="mr-2" />{{
-            acquireCommissions.isPending.value ? t("calculating") : t("acquire")
-          }}</Button
-        >
+        <div class="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            @click="
+              manualSavedReference = ''
+              manualOpen = true
+            "
+          >
+            <Icon name="ph:money" class="mr-2" />{{ t("sellerPayment") }}
+          </Button>
+          <Button :disabled="acquireCommissions.isPending.value" @click="acquireCommissions.mutate(100)"
+            ><Icon name="ph:calculator" class="mr-2" />{{
+              acquireCommissions.isPending.value ? t("calculating") : t("acquire")
+            }}</Button
+          >
+        </div>
       </section>
+      <p
+        v-if="manualSavedReference"
+        class="rounded-lg border border-success/20 bg-success/10 p-3 text-sm text-success"
+        role="status"
+      >
+        {{ t("manualWithdrawalSaved", { reference: manualSavedReference }) }}
+      </p>
       <ApiErrorCard
         v-if="overviewQuery.error.value"
         :error="overviewQuery.error.value"
@@ -322,7 +359,8 @@ function proofUrl(withdrawalId: string, proofId: string) {
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div class="rounded-lg bg-muted p-3">
             <p class="text-xs text-muted-foreground">{{ t("availableTotal") }}</p>
-            <strong>{{ money.format(overviewQuery.data.value.totaux.disponibleFcfa) }}</strong>
+            <strong>{{ money.format(overviewQuery.data.value.totaux.soldeCommandesFcfa) }}</strong>
+            <small class="mt-1 block text-muted-foreground">{{ t("ordersBalanceHelp") }}</small>
           </div>
           <div class="rounded-lg bg-muted p-3">
             <p class="text-xs text-muted-foreground">{{ t("heldTotal") }}</p>
@@ -361,8 +399,8 @@ function proofUrl(withdrawalId: string, proofId: string) {
               <small class="block truncate text-muted-foreground">{{ shop.vendeur.nomLegal }}</small>
             </span>
             <span
-              ><small class="block text-muted-foreground">{{ t("available") }}</small
-              >{{ money.format(shop.soldes.disponibleFcfa) }}</span
+              ><small class="block text-muted-foreground">{{ t("availableTotal") }}</small
+              >{{ money.format(shop.soldeCommandesFcfa) }}</span
             >
             <span
               ><small class="block text-muted-foreground">{{ t("held") }}</small
@@ -414,70 +452,97 @@ function proofUrl(withdrawalId: string, proofId: string) {
         >
       </div>
       <OperationsFinanceLedger v-if="shopId" :key="shopId" :shop-id="shopId" />
-      <section v-if="shopId && selectedShop" class="space-y-3 rounded-xl border border-border bg-card p-5 shadow-sm">
-        <div>
-          <h3 class="font-heading text-lg font-semibold">{{ t("manualWithdrawalTitle") }}</h3>
-          <p class="text-sm text-muted-foreground">
-            {{
-              t("manualWithdrawalHelp", {
-                shop: selectedShop.nom,
-                amount: money.format(selectedShop.soldes.disponibleFcfa),
-              })
-            }}
-          </p>
-        </div>
-        <div class="grid gap-3 md:grid-cols-2">
-          <label class="grid gap-1 text-xs text-muted-foreground">
-            {{ t("amount") }}
-            <Input
-              v-model.number="manualAmount"
-              type="number"
-              min="5000"
-              :max="selectedShop.soldes.disponibleFcfa"
-              step="1"
+      <Dialog v-model:open="manualOpen">
+        <DialogContent class="max-h-[92vh] overflow-y-auto sm:max-w-xl" data-testid="seller-manual-payment-form">
+          <DialogHeader>
+            <DialogTitle>{{ t("sellerPayment") }}</DialogTitle>
+            <DialogDescription>{{ t("sellerPaymentHelp") }}</DialogDescription>
+          </DialogHeader>
+          <form class="grid gap-4" @submit.prevent="submitManualWithdrawal">
+            <ApiErrorCard
+              v-if="manualShopsQuery.error.value"
+              :error="manualShopsQuery.error.value"
+              @retry="manualShopsQuery.refetch()"
             />
-          </label>
-          <label class="grid gap-1 text-xs text-muted-foreground">
-            {{ t("manualMode") }}
-            <select v-model="manualMode" class="h-10 rounded-md border border-input bg-background px-3 text-sm">
-              <option value="especes">{{ t("manualModes.especes") }}</option>
-              <option value="mobile_money">{{ t("manualModes.mobile_money") }}</option>
-              <option value="virement">{{ t("manualModes.virement") }}</option>
-            </select>
-          </label>
-          <label class="grid gap-1 text-xs text-muted-foreground">
-            {{ t("externalReferenceOptional") }}
-            <Input v-model="manualReference" maxlength="160" />
-          </label>
-          <label class="grid gap-1 text-xs text-muted-foreground md:col-span-2">
-            {{ t("manualReason") }}
-            <textarea
-              v-model="manualNote"
-              maxlength="1000"
-              rows="3"
-              class="rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-          </label>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <p v-if="manualSavedReference" class="text-sm text-success" role="status">
-            {{ t("manualWithdrawalSaved", { reference: manualSavedReference }) }}
-          </p>
-          <Button
-            :disabled="
-              recordManualWithdrawal.isPending.value ||
-              !Number.isSafeInteger(manualAmount) ||
-              !manualAmount ||
-              manualAmount < 5000 ||
-              manualAmount > selectedShop.soldes.disponibleFcfa ||
-              manualNote.trim().length < 5
-            "
-            @click="submitManualWithdrawal"
-          >
-            {{ recordManualWithdrawal.isPending.value ? t("manualWithdrawalSaving") : t("recordManualWithdrawal") }}
-          </Button>
-        </div>
-      </section>
+            <label class="grid gap-1 text-sm">
+              {{ t("seller") }}
+              <Input v-model="manualShopSearch" :placeholder="t('searchShop')" />
+              <select
+                v-model="manualShopId"
+                required
+                class="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="">{{ t("selectSeller") }}</option>
+                <option v-for="shop in manualShopsQuery.data.value?.boutiques ?? []" :key="shop.id" :value="shop.id">
+                  {{ shop.vendeur.nomLegal }} — {{ shop.nom }}
+                </option>
+              </select>
+              <span v-if="manualShopsQuery.isPending.value" class="text-xs text-muted-foreground">
+                {{ t("loadingOverview") }}
+              </span>
+              <span
+                v-else-if="!manualShopsQuery.error.value && !manualShopsQuery.data.value?.boutiques.length"
+                class="text-xs text-muted-foreground"
+              >
+                {{ t("noShops") }}
+              </span>
+            </label>
+            <label class="grid gap-1 text-sm">
+              {{ t("amount") }}
+              <Input v-model.number="manualAmount" type="number" min="5000" step="1" required />
+            </label>
+            <label class="grid gap-1 text-sm">
+              {{ t("manualMode") }}
+              <select v-model="manualMode" class="h-10 rounded-md border border-input bg-background px-3 text-sm">
+                <option value="especes">{{ t("manualModes.especes") }}</option>
+                <option value="mobile_money">{{ t("manualModes.mobile_money") }}</option>
+                <option value="virement">{{ t("manualModes.virement") }}</option>
+              </select>
+            </label>
+            <label class="grid gap-1 text-sm">
+              {{ t("externalReferenceOptional") }}
+              <Input v-model="manualReference" maxlength="160" />
+            </label>
+            <label class="grid gap-1 text-sm">
+              {{ t("manualReason") }}
+              <textarea
+                v-model="manualNote"
+                maxlength="1000"
+                rows="3"
+                required
+                class="rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </label>
+            <label class="grid gap-1 text-sm">
+              {{ t("paymentProof") }}
+              <Input
+                type="file"
+                accept="application/pdf,image/jpeg,image/png,image/webp"
+                :key="manualProof?.name ?? 'no-proof'"
+                required
+                @change="selectManualProof"
+              />
+              <span class="text-xs text-muted-foreground">{{ t("paymentProofHelp") }}</span>
+            </label>
+            <DialogFooter>
+              <Button
+                type="submit"
+                :disabled="
+                  recordManualWithdrawal.isPending.value ||
+                  !manualShopId ||
+                  !Number.isSafeInteger(manualAmount) ||
+                  !manualAmount ||
+                  manualAmount < 5000 ||
+                  manualNote.trim().length < 5 ||
+                  !manualProof
+                "
+              >
+                {{ recordManualWithdrawal.isPending.value ? t("manualWithdrawalSaving") : t("recordManualWithdrawal") }}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <ApiErrorCard v-if="mutationError" :error="mutationError" @retry="clearErrors" />
       <div
         v-if="acquireCommissions.data.value"
@@ -733,9 +798,10 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "unavailableProof": "Unavailable (purged or security scan pending)",
     "shop": "Shop account",
     "allShops": "All shops — select a shop to view its ledger",
-    "available": "Available",
+    "available": "Accounting balance available",
+    "ordersBalanceHelp": "Confirmed, received and paid platform orders, before commissions, less paid withdrawals.",
     "held": "Held",
-    "availableTotal": "Available seller balance (all shops)",
+    "availableTotal": "Seller balance from platform orders (less paid withdrawals)",
     "heldTotal": "Held funds (all shops)",
     "pendingRequests": "Withdrawal requests to review",
     "reconciliationRequired": "PSP payouts requiring reconciliation",
@@ -758,7 +824,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "next": "Next",
     "eyebrow": "Seller financial cycle",
     "title": "Commissions, holds and transfers",
-    "description": "Acquisition closes eligible sales. Every payout is recorded: PSP transfers with proof or justified off-platform withdrawals.",
+    "description": "Acquisition closes eligible sales. Every payout is recorded: PSP transfers or off-platform seller payments with proof.",
     "calculating": "Calculating…",
     "acquire": "Acquire commissions",
     "acquired": "{count} commission(s) acquired, {amount} credited to sellers.",
@@ -803,15 +869,18 @@ function proofUrl(withdrawalId: string, proofId: string) {
     },
     "empty": "No withdrawal request for this filter.",
     "destination": "Destination",
-    "manualWithdrawalTitle": "Record an off-platform withdrawal",
-    "manualWithdrawalHelp": "Record money already paid outside KatiHub to {shop}. Available balance: {amount}.",
+    "sellerPayment": "Pay seller",
+    "sellerPaymentHelp": "Record a payment already made to a seller. Choose the shop, enter the amount and attach proof.",
+    "selectSeller": "Choose a seller / shop",
+    "paymentProof": "Payment proof (required)",
+    "paymentProofHelp": "PDF, JPEG, PNG or WebP; maximum 10 MiB.",
     "manualMode": "Payment method",
     "manualModes": { "especes": "Cash", "mobile_money": "Mobile Money", "virement": "Bank transfer" },
     "externalReferenceOptional": "External reference (optional)",
     "manualReason": "Details / recipient (required)",
-    "recordManualWithdrawal": "Record paid withdrawal",
-    "manualWithdrawalSaving": "Recording…",
-    "manualWithdrawalSaved": "Withdrawal recorded ({reference}).",
+    "recordManualWithdrawal": "Record seller payment",
+    "manualWithdrawalSaving": "Recording payment…",
+    "manualWithdrawalSaved": "Seller payment recorded ({reference}).",
     "payoutStatus": "Payout status",
     "notStarted": "Not started",
     "manualPaid": "Manual payment confirmed",
@@ -831,9 +900,10 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "unavailableProof": "Indisponible (purgée ou analyse de sécurité non validée)",
     "shop": "Compte boutique",
     "allShops": "Toutes les boutiques — choisir pour consulter le registre",
-    "available": "Disponible",
+    "available": "Solde comptable disponible",
+    "ordersBalanceHelp": "Commandes de la plateforme confirmées, reçues et payées, avant commission, moins les retraits versés.",
     "held": "Gelé",
-    "availableTotal": "Solde vendeur disponible (toutes boutiques)",
+    "availableTotal": "Solde vendeur basé sur les commandes plateforme (moins retraits versés)",
     "heldTotal": "Fonds gelés (toutes boutiques)",
     "pendingRequests": "Demandes de retrait à examiner",
     "reconciliationRequired": "Reversements PSP à rapprocher",
@@ -856,7 +926,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "next": "Suivant",
     "eyebrow": "Cycle financier vendeur",
     "title": "Commissions, gels et reversements",
-    "description": "L’acquisition clôt les ventes éligibles. Chaque sortie est tracée : reversement PSP avec preuve ou retrait hors plateforme justifié.",
+    "description": "L’acquisition clôt les ventes éligibles. Chaque sortie est tracée : reversement PSP ou paiement vendeur hors plateforme avec preuve.",
     "calculating": "Calcul…",
     "acquire": "Acquérir les commissions",
     "acquired": "{count} commission(s) acquise(s), {amount} crédités aux vendeurs.",
@@ -901,15 +971,18 @@ function proofUrl(withdrawalId: string, proofId: string) {
     },
     "empty": "Aucune demande de retrait dans ce filtre.",
     "destination": "Destination / mode de paiement",
-    "manualWithdrawalTitle": "Enregistrer un retrait hors plateforme",
-    "manualWithdrawalHelp": "Comptabilisez un montant déjà remis hors KatiHub à {shop}. Solde disponible : {amount}.",
+    "sellerPayment": "Paiement vendeur",
+    "sellerPaymentHelp": "Enregistrez un paiement déjà effectué au vendeur. Choisissez sa boutique, indiquez le montant et joignez la preuve.",
+    "selectSeller": "Choisir un vendeur / une boutique",
+    "paymentProof": "Preuve de paiement (obligatoire)",
+    "paymentProofHelp": "PDF, JPEG, PNG ou WebP; 10 Mio maximum.",
     "manualMode": "Mode de paiement",
     "manualModes": { "especes": "Espèces", "mobile_money": "Mobile Money", "virement": "Virement bancaire" },
     "externalReferenceOptional": "Référence externe (facultative)",
     "manualReason": "Détails / bénéficiaire (obligatoire)",
-    "recordManualWithdrawal": "Enregistrer le retrait payé",
-    "manualWithdrawalSaving": "Enregistrement…",
-    "manualWithdrawalSaved": "Retrait enregistré ({reference}).",
+    "recordManualWithdrawal": "Enregistrer le paiement vendeur",
+    "manualWithdrawalSaving": "Enregistrement du paiement…",
+    "manualWithdrawalSaved": "Paiement vendeur enregistré ({reference}).",
     "payoutStatus": "Statut PSP",
     "notStarted": "Non démarré",
     "manualPaid": "Paiement manuel confirmé",
