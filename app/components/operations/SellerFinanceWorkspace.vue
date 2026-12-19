@@ -46,6 +46,7 @@ const manualNote = ref("")
 const manualShopId = ref("")
 const manualShopSearch = ref("")
 const manualProof = ref<File>()
+const manualProofInputKey = ref(0)
 const manualOpen = ref(false)
 const manualIdempotencyKey = ref("")
 const manualSavedReference = ref("")
@@ -149,7 +150,6 @@ const mutationError = computed(
   () =>
     proofError.value ||
     acquireCommissions.error.value ||
-    recordManualWithdrawal.error.value ||
     decideWithdrawal.error.value ||
     initiateTransfer.error.value ||
     reconcileTransfer.error.value ||
@@ -195,7 +195,7 @@ function submitManualWithdrawal() {
         manualMode.value = "especes"
         manualReference.value = ""
         manualNote.value = ""
-        manualProof.value = undefined
+        resetManualProofInput()
         manualIdempotencyKey.value = ""
       },
     },
@@ -279,7 +279,13 @@ function transferLabel(payoutStatus: string | undefined) {
 
 function openManualPayment() {
   manualSavedReference.value = ""
+  resetManualProofInput()
   manualOpen.value = true
+}
+
+function resetManualProofInput() {
+  manualProof.value = undefined
+  manualProofInputKey.value += 1
 }
 
 function manualModeLabel(mode: string) {
@@ -459,6 +465,11 @@ function proofUrl(withdrawalId: string, proofId: string) {
           </DialogHeader>
           <form class="grid gap-4" @submit.prevent="submitManualWithdrawal">
             <ApiErrorCard
+              v-if="recordManualWithdrawal.error.value"
+              :error="recordManualWithdrawal.error.value"
+              @retry="submitManualWithdrawal"
+            />
+            <ApiErrorCard
               v-if="manualShopsQuery.error.value"
               :error="manualShopsQuery.error.value"
               @retry="manualShopsQuery.refetch()"
@@ -515,9 +526,9 @@ function proofUrl(withdrawalId: string, proofId: string) {
             <label class="grid gap-1 text-sm">
               {{ t("paymentProof") }}
               <Input
+                :key="manualProofInputKey"
                 type="file"
                 accept="application/pdf,image/jpeg,image/png,image/webp"
-                :key="manualProof?.name ?? 'no-proof'"
                 required
                 @change="selectManualProof"
               />
