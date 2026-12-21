@@ -18,7 +18,7 @@ const TRACKING = {
       totalFcfa: 750000,
       creeLe: "2026-10-13T08:00:00.000Z",
       commande: null,
-      client: { nom: "Awa Mbarga", ville: "Douala", courriel: "awa@exemple.cm" },
+      client: { nom: "Awa Mbarga", ville: "Douala", telephone: "+237 677 00 00 00", courriel: "awa@exemple.cm" },
       parties: [
         {
           id: "p1",
@@ -88,6 +88,8 @@ describe("marketplace quotes workspace", () => {
     expect(late.text()).toContain("late")
     expect(late.classes()).toContain("border-amber-300")
     expect(wrapper.get("[data-testid='quote-DM-LATE01']").text()).toContain("Batiplus SARL")
+    expect(wrapper.get("[data-testid='quote-DM-LATE01']").text()).toContain("+237 677 00 00 00")
+    expect(wrapper.get("[data-testid='quote-DM-LATE01']").text()).toContain("awa@exemple.cm")
 
     await wrapper.get("[data-testid='quotes-late']").setValue(true)
     await vi.waitFor(() => expect(queries.at(-1)).toEqual({ enRetard: "true" }))

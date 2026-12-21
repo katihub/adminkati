@@ -143,6 +143,24 @@ async function remind() {
                 <template v-if="quote.client.ville"> · {{ quote.client.ville }}</template>
                 · {{ date.format(new Date(quote.creeLe)) }} · {{ money.format(quote.totalFcfa) }}
               </p>
+              <div class="mt-2 grid gap-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
+                <p>
+                  <span class="text-muted-foreground">{{ t("operations.quotes.clientName") }}:</span>
+                  <strong>{{ quote.client.nom ?? t("operations.quotes.notProvided") }}</strong>
+                </p>
+                <p v-if="quote.client.telephone">
+                  <span class="text-muted-foreground">{{ t("operations.quotes.phone") }}:</span>
+                  <a :href="`tel:${quote.client.telephone.replace(/\s+/g, '')}`" class="ml-1 font-medium text-primary">
+                    {{ quote.client.telephone }}
+                  </a>
+                </p>
+                <p v-if="quote.client.courriel">
+                  <span class="text-muted-foreground">{{ t("operations.quotes.email") }}:</span>
+                  <a :href="`mailto:${quote.client.courriel}`" class="ml-1 break-all font-medium text-primary">
+                    {{ quote.client.courriel }}
+                  </a>
+                </p>
+              </div>
             </div>
             <Button size="sm" variant="ghost" @click="downloadPdf(quote.reference)"
               ><Icon name="ph:file-pdf" /> {{ t("operations.quotes.pdf") }}</Button

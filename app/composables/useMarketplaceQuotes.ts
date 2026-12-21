@@ -26,7 +26,7 @@ export interface QuoteSummary {
   totalFcfa: number
   creeLe: string
   commande: { reference: string } | null
-  client: { nom: string | null; ville: string | null; courriel: string | null }
+  client: { nom: string | null; ville: string | null; telephone: string | null; courriel: string | null }
   parties: QuotePart[]
 }
 
