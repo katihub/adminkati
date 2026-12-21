@@ -24,6 +24,7 @@ const { updateSettings, updateInstallation } = useOrderServicesMutations()
 const run = useToastAction()
 const insurance = reactive({ active: true, percent: 5 })
 const postOrderPayment = reactive({ active: false })
+const shopDelivery = reactive({ active: false })
 const prices = ref<Record<string, number | undefined>>({})
 const money = computed(
   () => new Intl.NumberFormat(locale.value, { style: "currency", currency: "XAF", maximumFractionDigits: 0 }),
@@ -46,6 +47,7 @@ watch(
     if (value) {
       Object.assign(insurance, { active: value.assuranceActive, percent: value.assuranceTauxBps / 100 })
       postOrderPayment.active = value.paiementApresCommandeActif
+      shopDelivery.active = value.livraisonBoutiqueActive
     }
   },
   { immediate: true },
@@ -74,6 +76,13 @@ function savePostOrderPayment() {
   void run(
     () => updateSettings.mutateAsync({ paiementApresCommandeActif: postOrderPayment.active }),
     t("operations.orderServices.postOrderPaymentSaved"),
+  )
+}
+
+function saveShopDelivery() {
+  void run(
+    () => updateSettings.mutateAsync({ livraisonBoutiqueActive: shopDelivery.active }),
+    t("operations.orderServices.shopDeliverySaved"),
   )
 }
 
@@ -131,6 +140,24 @@ function saveInstallation(node: Node, active: boolean) {
           >{{ t("operations.orderServices.save") }}</Button
         >
         <p v-if="percentError" class="w-full text-xs text-destructive" role="alert">{{ percentError }}</p>
+      </form>
+    </section>
+
+    <section class="mt-4 rounded-lg border border-border bg-card p-5">
+      <h3 class="font-heading font-semibold">{{ t("operations.orderServices.shopDeliveryTitle") }}</h3>
+      <p class="mt-1 max-w-3xl text-sm text-muted-foreground">
+        {{ t("operations.orderServices.shopDeliveryHelp") }}
+      </p>
+      <div v-if="settings.isPending.value" class="mt-4 h-12 animate-pulse rounded-lg bg-muted" />
+      <ApiErrorCard v-else-if="settings.error.value" :error="settings.error.value" @retry="settings.refetch()" />
+      <form v-else class="mt-4 flex flex-wrap items-center gap-4" @submit.prevent="saveShopDelivery">
+        <label class="flex items-center gap-2 text-sm">
+          <input v-model="shopDelivery.active" type="checkbox" class="size-4" data-testid="shop-delivery-active" />
+          {{ t("operations.orderServices.shopDeliveryActive") }}
+        </label>
+        <Button type="submit" :disabled="updateSettings.isPending.value" data-testid="shop-delivery-save">{{
+          t("operations.orderServices.save")
+        }}</Button>
       </form>
     </section>
 

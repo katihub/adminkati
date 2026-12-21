@@ -63,6 +63,7 @@ function api(commands: Command[]) {
         assuranceActive: true,
         assuranceTauxBps: 500,
         paiementApresCommandeActif: false,
+        livraisonBoutiqueActive: false,
         modifieLe: "2026-10-17T08:00:00.000Z",
         modifiePar: null,
       }),
@@ -123,6 +124,29 @@ describe("order services workspace", () => {
       method: "PATCH",
       path: "reglages",
       body: { paiementApresCommandeActif: true },
+    })
+    wrapper.unmount()
+  })
+
+  it("lets admins enable shop delivery at checkout", async () => {
+    const commands: Command[] = []
+    api(commands)
+    const wrapper = await mountSuspended(OrderServicesWorkspace, { attachTo: document.body })
+    await flushPromises()
+
+    const toggle = byTestId("shop-delivery-active") as HTMLInputElement
+    expect(toggle.checked).toBe(false)
+    toggle.checked = true
+    toggle.dispatchEvent(new Event("input"))
+    toggle.dispatchEvent(new Event("change"))
+    await flushPromises()
+    byTestId("shop-delivery-save")!.click()
+    await vi.waitFor(() => expect(commands).toHaveLength(1))
+
+    expect(commands[0]).toEqual({
+      method: "PATCH",
+      path: "reglages",
+      body: { livraisonBoutiqueActive: true },
     })
     wrapper.unmount()
   })
