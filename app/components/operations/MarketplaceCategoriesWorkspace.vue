@@ -3,6 +3,7 @@
 import type {
   MarketplaceCategory,
   MarketplaceSubcategory,
+  ProductDeliveryClassification,
   UpdateCategoryInput,
   WarrantyUnit,
 } from "@/types/api/marketplace-categories"
@@ -43,7 +44,15 @@ const run = useToastAction()
 const search = ref("")
 const formMode = ref<FormMode | null>(null)
 const deleting = ref<Node | null>(null)
-const form = reactive({ nom: "", inherit: false, valeur: 0, unite: "mois" as WarrantyUnit, ordre: 0, attributs: "" })
+const form = reactive({
+  nom: "",
+  inherit: false,
+  valeur: 0,
+  unite: "mois" as WarrantyUnit,
+  ordre: 0,
+  attributs: "",
+  classification: "leger" as ProductDeliveryClassification,
+})
 const pending = computed(() => Object.values(mutations).some(mutation => mutation.isPending.value))
 
 const categories = computed(() => {
@@ -99,8 +108,20 @@ function attributesText(node: Node) {
   return node.parentId ? t("operations.categories.attributesInherited") : t("operations.categories.noAttributes")
 }
 
+function classificationText(node: Node) {
+  return t(`operations.categories.delivery.${node.classificationLivraison}`)
+}
+
 function openCreate(parent: Node | null) {
-  Object.assign(form, { nom: "", inherit: Boolean(parent), valeur: 0, unite: "mois", ordre: 0, attributs: "" })
+  Object.assign(form, {
+    nom: "",
+    inherit: Boolean(parent),
+    valeur: 0,
+    unite: "mois",
+    ordre: 0,
+    attributs: "",
+    classification: "leger",
+  })
   formMode.value = { kind: "create", parent }
 }
 
@@ -114,6 +135,7 @@ function openEdit(node: Node) {
     unite,
     ordre: node.ordre,
     attributs: node.attributsVariante.join(", "),
+    classification: node.classificationLivraison,
   })
   formMode.value = { kind: "edit", node }
 }
@@ -131,6 +153,7 @@ async function submit() {
               ordre: form.ordre,
               ...(attributes.value.length ? { attributsVariante: attributes.value } : {}),
               ...(mode.parent ? { parentId: mode.parent.id } : {}),
+              classificationLivraison: form.classification,
               ...(garantie ? { garantie } : {}),
             }),
           t("operations.categories.created"),
@@ -144,6 +167,7 @@ async function submit() {
                 ordre: form.ordre,
                 garantie,
                 attributsVariante: attributes.value,
+                classificationLivraison: form.classification,
               } satisfies UpdateCategoryInput,
             }),
           t("operations.categories.updated"),
@@ -219,6 +243,12 @@ async function confirmDelete() {
                 {{ t("operations.categories.subCount", { count: category.sousCategories.length }) }}
               </p>
               <p class="mt-1 text-xs text-muted-foreground">
+                {{ t("operations.categories.deliveryClassification") }} :
+                <strong class="text-foreground" data-testid="category-delivery-classification">{{
+                  classificationText(category)
+                }}</strong>
+              </p>
+              <p class="mt-1 text-xs text-muted-foreground">
                 <Icon name="ph:sliders-horizontal" class="align-[-2px]" />
                 {{ t("operations.categories.variantAttributes") }} :
                 <strong class="text-foreground" data-testid="category-attributes">{{
@@ -269,6 +299,12 @@ async function confirmDelete() {
                   · {{ t("operations.categories.productCount", { count: sub.produits }) }} ·
                   {{ t("operations.categories.variantAttributes") }} :
                   <strong class="text-foreground" data-testid="category-attributes">{{ attributesText(sub) }}</strong>
+                </p>
+                <p class="mt-1 text-xs text-muted-foreground">
+                  {{ t("operations.categories.deliveryClassification") }} :
+                  <strong class="text-foreground" data-testid="category-delivery-classification">{{
+                    classificationText(sub)
+                  }}</strong>
                 </p>
               </div>
               <div class="flex flex-wrap gap-1">
@@ -387,6 +423,23 @@ async function confirmDelete() {
             <p class="text-xs text-muted-foreground">{{ t("operations.categories.warrantyHelp") }}</p>
             <p v-if="warrantyError" class="text-xs text-destructive" role="alert">{{ warrantyError }}</p>
           </fieldset>
+          <div class="grid gap-2">
+            <Label for="category-delivery-classification">{{
+              t("operations.categories.deliveryClassification")
+            }}</Label>
+            <NativeSelect
+              id="category-delivery-classification"
+              v-model="form.classification"
+              data-testid="category-delivery-classification-input"
+            >
+              <NativeSelectOption value="leger">{{ t("operations.categories.delivery.leger") }}</NativeSelectOption>
+              <NativeSelectOption value="lourd">{{ t("operations.categories.delivery.lourd") }}</NativeSelectOption>
+              <NativeSelectOption value="volumineux">{{
+                t("operations.categories.delivery.volumineux")
+              }}</NativeSelectOption>
+            </NativeSelect>
+            <p class="text-xs text-muted-foreground">{{ t("operations.categories.deliveryHelp") }}</p>
+          </div>
           <div class="grid gap-2">
             <Label for="category-attributes">{{ t("operations.categories.variantAttributes") }}</Label>
             <Input

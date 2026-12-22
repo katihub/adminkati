@@ -22,6 +22,7 @@ const TREE = [
     attributsVariante: [],
     installationActive: true,
     installationPrixFcfa: 15000,
+    classificationLivraison: "leger",
     sousCategories: [
       {
         id: "s1",
@@ -37,6 +38,7 @@ const TREE = [
         attributsVariante: [],
         installationActive: false,
         installationPrixFcfa: null,
+        classificationLivraison: "leger",
       },
     ],
   },

@@ -1,4 +1,5 @@
 export type WarrantyUnit = "mois" | "annees"
+export type ProductDeliveryClassification = "leger" | "lourd" | "volumineux"
 
 /** The warranty that applies to a node: its own, or its parent's when `heritee`. */
 export interface CategoryWarranty {
@@ -24,6 +25,7 @@ export interface MarketplaceSubcategory {
   /** KatiHub installs the category's products, at a fixed price per order. */
   installationActive: boolean
   installationPrixFcfa: number | null
+  classificationLivraison: ProductDeliveryClassification
   sousCategories: MarketplaceSubcategory[]
 }
 
@@ -42,6 +44,7 @@ export interface CreateCategoryInput {
   garantie?: CategoryWarrantyInput
   ordre?: number
   attributsVariante?: string[]
+  classificationLivraison?: ProductDeliveryClassification
 }
 
 export interface UpdateCategoryInput {
@@ -54,4 +57,5 @@ export interface UpdateCategoryInput {
   installationActive?: boolean
   /** `null` removes the price (installation must then be off). */
   installationPrixFcfa?: number | null
+  classificationLivraison?: ProductDeliveryClassification
 }

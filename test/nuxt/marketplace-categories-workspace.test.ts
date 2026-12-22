@@ -24,6 +24,7 @@ const TREE = [
     produits: 0,
     garantie: warranty(12, "annees"),
     attributsVariante: ["Capacité", "Couleur"],
+    classificationLivraison: "leger",
     sousCategories: [
       {
         id: "s1",
@@ -37,6 +38,7 @@ const TREE = [
         produits: 4,
         garantie: warranty(12, "annees", true),
         attributsVariante: [],
+        classificationLivraison: "leger",
         sousCategories: [
           {
             id: "a1",
@@ -50,6 +52,7 @@ const TREE = [
             produits: 2,
             garantie: warranty(12, "annees", true),
             attributsVariante: [],
+            classificationLivraison: "leger",
             sousCategories: [],
           },
         ],
@@ -68,6 +71,7 @@ const TREE = [
     produits: 0,
     garantie: warranty(0, "mois"),
     attributsVariante: [],
+    classificationLivraison: "leger",
     sousCategories: [],
   },
 ]
@@ -156,6 +160,7 @@ describe("marketplace categories workspace", () => {
     await setInput("category-name", "Électroménager")
     await setInput("category-warranty-value", "2")
     await setInput("category-warranty-unit", "annees")
+    await setInput("category-delivery-classification-input", "volumineux")
     byTestId("category-submit")!.click()
     await flushPromises()
 
@@ -163,7 +168,12 @@ describe("marketplace categories workspace", () => {
       {
         method: "POST",
         path: "/",
-        body: { nom: "Électroménager", ordre: 0, garantie: { valeur: 2, unite: "annees" } },
+        body: {
+          nom: "Électroménager",
+          ordre: 0,
+          garantie: { valeur: 2, unite: "annees" },
+          classificationLivraison: "volumineux",
+        },
       },
     ])
     wrapper.unmount()
@@ -191,7 +201,13 @@ describe("marketplace categories workspace", () => {
       {
         method: "PATCH",
         path: "s1",
-        body: { nom: "Téléphones", ordre: 0, garantie: { valeur: 18, unite: "mois" }, attributsVariante: [] },
+        body: {
+          nom: "Téléphones",
+          ordre: 0,
+          garantie: { valeur: 18, unite: "mois" },
+          attributsVariante: [],
+          classificationLivraison: "leger",
+        },
       },
     ])
     wrapper.unmount()
@@ -224,7 +240,13 @@ describe("marketplace categories workspace", () => {
       {
         method: "PATCH",
         path: "s1",
-        body: { nom: "Téléphones", ordre: 0, garantie: null, attributsVariante: ["Capacité", "RAM"] },
+        body: {
+          nom: "Téléphones",
+          ordre: 0,
+          garantie: null,
+          attributsVariante: ["Capacité", "RAM"],
+          classificationLivraison: "leger",
+        },
       },
     ])
     wrapper.unmount()
@@ -268,7 +290,12 @@ describe("marketplace categories workspace", () => {
     expect(commands).toContainEqual({
       method: "POST",
       path: "/",
-      body: { nom: "Chargeurs pour téléphones", ordre: 0, parentId: "s1" },
+      body: {
+        nom: "Chargeurs pour téléphones",
+        ordre: 0,
+        parentId: "s1",
+        classificationLivraison: "leger",
+      },
     })
     wrapper.unmount()
   })
@@ -295,6 +322,7 @@ describe("marketplace categories workspace", () => {
         ordre: 0,
         garantie: null,
         attributsVariante: [],
+        classificationLivraison: "leger",
       },
     })
     wrapper.unmount()

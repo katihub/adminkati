@@ -35,6 +35,7 @@ const categories: MarketplaceCategory[] = [
     attributsVariante: [],
     installationActive: false,
     installationPrixFcfa: null,
+    classificationLivraison: "leger",
     sousCategories: [],
   },
 ]

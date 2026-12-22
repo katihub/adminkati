@@ -1,6 +1,11 @@
 <script setup lang="ts">
 // fallow-ignore-file complexity -- one declarative screen: the grid, its form dialog and its delete confirmation
-import type { DeliveryFee, DeliveryMode } from "@/composables/useDeliveryFees"
+import type {
+  DeliveryFee,
+  DeliveryMode,
+  DeliveryRateNature,
+  ProductDeliveryClassification,
+} from "@/composables/useDeliveryFees"
 import { computed, reactive, ref } from "vue"
 import {
   AlertDialog,
@@ -24,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { DELIVERY_RATE_NATURE } from "@/composables/useDeliveryFees"
 import { useDeliveryFeeLocalities, useDeliveryFeeMutations, useDeliveryFees } from "@/composables/useDeliveryFees"
 import { useToastAction } from "@/composables/useToastAction"
 
@@ -42,6 +48,9 @@ const form = reactive({
   ville: "",
   mode: "katihub" as DeliveryMode,
   montant: 0,
+  classification: "leger" as ProductDeliveryClassification,
+  nature: "fixe" as DeliveryRateNature,
+  pourcentage: 0,
   seuil: "",
 })
 const pending = computed(() => Object.values(mutations).some(mutation => mutation.isPending.value))
@@ -70,7 +79,13 @@ const threshold = computed(() => (form.seuil.trim() ? Number(form.seuil) : null)
 const formError = computed(() => {
   if (creating.value && !availableDistricts.value.some(quartier => quartier.id === form.quartierId))
     return t("operations.deliveryFees.districtRequired")
-  if (!Number.isInteger(form.montant) || form.montant < 0) return t("operations.deliveryFees.amountInvalid")
+  if (form.nature === DELIVERY_RATE_NATURE.fixe && (!Number.isInteger(form.montant) || form.montant < 0))
+    return t("operations.deliveryFees.amountInvalid")
+  if (
+    form.nature === DELIVERY_RATE_NATURE.pourcentage &&
+    (!Number.isFinite(form.pourcentage) || form.pourcentage < 0.01 || form.pourcentage > 100)
+  )
+    return t("operations.deliveryFees.percentageInvalid")
   if (threshold.value !== null && (!Number.isInteger(threshold.value) || threshold.value < 1))
     return t("operations.deliveryFees.thresholdInvalid")
   return ""
@@ -81,6 +96,7 @@ const MODE_LABELS: Record<DeliveryMode, string> = {
   vendeur: "operations.deliveryFees.modeShop",
 }
 const MODES = Object.keys(MODE_LABELS) as DeliveryMode[]
+const CLASSIFICATIONS: ProductDeliveryClassification[] = ["leger", "lourd", "volumineux"]
 
 function modeLabel(mode: DeliveryMode) {
   return t(MODE_LABELS[mode] ?? mode)
@@ -94,6 +110,9 @@ function openNew(quartierId = "") {
     ville: quartier?.ville ?? "",
     mode: "katihub",
     montant: 0,
+    classification: "leger",
+    nature: "fixe",
+    pourcentage: 0,
     seuil: "",
   })
   editing.value = null
@@ -107,6 +126,9 @@ function openEdit(fee: DeliveryFee) {
     ville: fee.ville,
     mode: fee.mode,
     montant: fee.montantFcfa,
+    classification: fee.classification,
+    nature: fee.natureTarif,
+    pourcentage: fee.pourcentageBps / 100,
     seuil: fee.gratuitDesFcfa ? String(fee.gratuitDesFcfa) : "",
   })
   creating.value = false
@@ -124,6 +146,11 @@ async function submit() {
               quartierId: form.quartierId,
               mode: form.mode,
               montantFcfa: form.montant,
+              classification: form.classification,
+              natureTarif: form.nature,
+              ...(form.nature === DELIVERY_RATE_NATURE.pourcentage
+                ? { pourcentageBps: Math.round(form.pourcentage * 100) }
+                : {}),
               ...(threshold.value ? { gratuitDesFcfa: threshold.value } : {}),
             }),
           t("operations.deliveryFees.created"),
@@ -132,7 +159,15 @@ async function submit() {
           () =>
             mutations.update.mutateAsync({
               id: current.id,
-              body: { montantFcfa: form.montant, gratuitDesFcfa: threshold.value },
+              body: {
+                montantFcfa: form.nature === DELIVERY_RATE_NATURE.fixe ? form.montant : 0,
+                classification: form.classification,
+                natureTarif: form.nature,
+                ...(form.nature === DELIVERY_RATE_NATURE.pourcentage
+                  ? { pourcentageBps: Math.round(form.pourcentage * 100) }
+                  : {}),
+                gratuitDesFcfa: threshold.value,
+              },
             }),
           t("operations.deliveryFees.updated"),
         )
@@ -214,7 +249,7 @@ async function confirmDelete() {
                   <Badge v-if="!quartier.actif" variant="outline">{{ t("operations.deliveryFees.inactive") }}</Badge>
                 </div>
                 <Button
-                  v-if="quartier.fees.length < MODES.length"
+                  v-if="quartier.fees.length < MODES.length * CLASSIFICATIONS.length"
                   size="sm"
                   variant="ghost"
                   :disabled="pending || !quartier.actif || !city.active"
@@ -235,11 +270,18 @@ async function confirmDelete() {
                 >
                   <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="text-sm font-medium">{{ modeLabel(fee.mode) }}</span>
+                      <span class="text-sm font-medium"
+                        >{{ modeLabel(fee.mode) }} ·
+                        {{ t(`operations.deliveryFees.classification.${fee.classification}`) }}</span
+                      >
                       <Badge v-if="!fee.actif" variant="outline">{{ t("operations.deliveryFees.inactive") }}</Badge>
                     </div>
                     <p class="mt-1 text-xs text-muted-foreground">
-                      <strong class="text-foreground">{{ money.format(fee.montantFcfa) }}</strong>
+                      <strong class="text-foreground">{{
+                        fee.natureTarif === DELIVERY_RATE_NATURE.pourcentage
+                          ? `${fee.pourcentageBps / 100} %`
+                          : money.format(fee.montantFcfa)
+                      }}</strong>
                       <template v-if="fee.gratuitDesFcfa">
                         ·
                         {{
@@ -322,6 +364,33 @@ async function confirmDelete() {
             </div>
           </template>
           <div class="grid gap-2">
+            <Label for="delivery-fee-classification">{{ t("operations.deliveryFees.classification.label") }}</Label>
+            <NativeSelect
+              id="delivery-fee-classification"
+              v-model="form.classification"
+              data-testid="delivery-fee-classification"
+            >
+              <NativeSelectOption
+                v-for="classification in CLASSIFICATIONS"
+                :key="classification"
+                :value="classification"
+              >
+                {{ t(`operations.deliveryFees.classification.${classification}`) }}
+              </NativeSelectOption>
+            </NativeSelect>
+          </div>
+          <div class="grid gap-2">
+            <Label for="delivery-fee-nature">{{ t("operations.deliveryFees.nature") }}</Label>
+            <NativeSelect id="delivery-fee-nature" v-model="form.nature" data-testid="delivery-fee-nature">
+              <NativeSelectOption :value="DELIVERY_RATE_NATURE.fixe">{{
+                t("operations.deliveryFees.fixed")
+              }}</NativeSelectOption>
+              <NativeSelectOption :value="DELIVERY_RATE_NATURE.pourcentage">{{
+                t("operations.deliveryFees.percentage")
+              }}</NativeSelectOption>
+            </NativeSelect>
+          </div>
+          <div v-if="form.nature === DELIVERY_RATE_NATURE.fixe" class="grid gap-2">
             <Label for="delivery-fee-amount">{{ t("operations.deliveryFees.amount") }}</Label>
             <Input
               id="delivery-fee-amount"
@@ -330,6 +399,19 @@ async function confirmDelete() {
               min="0"
               class="w-40"
               data-testid="delivery-fee-amount"
+            />
+          </div>
+          <div v-else class="grid gap-2">
+            <Label for="delivery-fee-percentage">{{ t("operations.deliveryFees.percentageValue") }}</Label>
+            <Input
+              id="delivery-fee-percentage"
+              v-model.number="form.pourcentage"
+              type="number"
+              min="0.01"
+              max="100"
+              step="0.01"
+              class="w-40"
+              data-testid="delivery-fee-percentage"
             />
           </div>
           <div class="grid gap-2">

@@ -654,7 +654,14 @@
       "attributesSubHelp": "Vide : la sous-catégorie reprend les attributs de sa catégorie.",
       "attributesInvalid": "Six attributs au plus, de 40 caractères chacun.",
       "attributesInherited": "ceux de la catégorie",
-      "noAttributes": "aucun"
+      "noAttributes": "aucun",
+      "deliveryClassification": "Classification livraison",
+      "deliveryHelp": "Une catégorie ne peut avoir qu’une classification. Elle détermine le tarif Kati Express appliqué à ses produits.",
+      "delivery": {
+        "leger": "Produit léger",
+        "lourd": "Produit lourd",
+        "volumineux": "Produit volumineux"
+      }
     },
     "deliveryFees": {
       "help": "Configurez un prix fixe Kati Express et boutique pour chaque quartier. Le client voit le prix dès qu’il choisit son quartier. Le retrait en boutique reste gratuit.",
@@ -677,11 +684,22 @@
       "district": "Quartier",
       "chooseDistrict": "Choisissez un quartier…",
       "mode": "Mode de livraison",
+      "classification": {
+        "label": "Classification du produit",
+        "leger": "Produit léger",
+        "lourd": "Produit lourd",
+        "volumineux": "Produit volumineux"
+      },
+      "nature": "Type de calcul",
+      "fixed": "Prix fixe",
+      "percentage": "Pourcentage",
+      "percentageValue": "Pourcentage du montant des produits",
       "amount": "Frais (FCFA)",
       "threshold": "Livraison offerte dès (FCFA, facultatif)",
       "thresholdHelp": "Montant de produits d’une boutique à partir duquel ses frais sont offerts. Laissez vide pour ne jamais les offrir.",
       "districtRequired": "Choisissez un quartier actif.",
       "amountInvalid": "Saisissez un montant entier positif ou nul.",
+      "percentageInvalid": "Saisissez un pourcentage entre 0,01 % et 100 %.",
       "thresholdInvalid": "Le seuil est un montant entier positif.",
       "cancel": "Annuler",
       "save": "Enregistrer",

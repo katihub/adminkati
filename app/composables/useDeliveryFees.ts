@@ -4,6 +4,12 @@ import { apiQueryKeys } from "@/utils/api-query-keys"
 
 /** Fixed-price local delivery modes. Agency routes use their own percentage grid. */
 export type DeliveryMode = "katihub" | "vendeur"
+export type ProductDeliveryClassification = "leger" | "lourd" | "volumineux"
+export type DeliveryRateNature = "fixe" | "pourcentage"
+export const DELIVERY_RATE_NATURE = {
+  fixe: "fixe",
+  pourcentage: "pourcentage",
+} as const satisfies Record<"fixe" | "pourcentage", DeliveryRateNature>
 
 export interface DeliveryFee {
   id: string
@@ -12,6 +18,9 @@ export interface DeliveryFee {
   ville: string
   mode: DeliveryMode
   montantFcfa: number
+  classification: ProductDeliveryClassification
+  natureTarif: DeliveryRateNature
+  pourcentageBps: number
   gratuitDesFcfa: number | null
   actif: boolean
   creeLe: string
@@ -22,11 +31,17 @@ export interface DeliveryFeeInput {
   quartierId: string
   mode: DeliveryMode
   montantFcfa: number
+  classification: ProductDeliveryClassification
+  natureTarif: DeliveryRateNature
+  pourcentageBps?: number
   gratuitDesFcfa?: number
 }
 
 export interface DeliveryFeeUpdate {
   montantFcfa?: number
+  classification?: ProductDeliveryClassification
+  natureTarif?: DeliveryRateNature
+  pourcentageBps?: number
   /** `null` removes the free-delivery threshold. */
   gratuitDesFcfa?: number | null
   actif?: boolean

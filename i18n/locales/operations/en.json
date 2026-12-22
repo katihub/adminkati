@@ -654,7 +654,14 @@
       "attributesSubHelp": "Empty: the sub-category uses its category’s attributes.",
       "attributesInvalid": "Six attributes at most, 40 characters each.",
       "attributesInherited": "the category’s",
-      "noAttributes": "none"
+      "noAttributes": "none",
+      "deliveryClassification": "Delivery classification",
+      "deliveryHelp": "A category can have only one classification. It determines the Kati Express tariff applied to its products.",
+      "delivery": {
+        "leger": "Light product",
+        "lourd": "Heavy product",
+        "volumineux": "Bulky product"
+      }
     },
     "deliveryFees": {
       "help": "Configure fixed Kati Express and shop-delivery fees for each neighbourhood. The customer sees the fee as soon as they select their neighbourhood. Pickup at the shop is always free.",
@@ -677,11 +684,22 @@
       "district": "Neighbourhood",
       "chooseDistrict": "Choose a neighbourhood…",
       "mode": "Delivery mode",
+      "classification": {
+        "label": "Product classification",
+        "leger": "Light product",
+        "lourd": "Heavy product",
+        "volumineux": "Bulky product"
+      },
+      "nature": "Calculation type",
+      "fixed": "Fixed price",
+      "percentage": "Percentage",
+      "percentageValue": "Percentage of product amount",
       "amount": "Fee (XAF)",
       "threshold": "Free delivery from (XAF, optional)",
       "thresholdHelp": "Product amount per shop from which its fee is waived. Leave empty to never waive it.",
       "districtRequired": "Choose an active neighbourhood.",
       "amountInvalid": "Enter a whole amount, zero or more.",
+      "percentageInvalid": "Enter a percentage from 0.01% to 100%.",
       "thresholdInvalid": "The threshold is a positive whole amount.",
       "cancel": "Cancel",
       "save": "Save",

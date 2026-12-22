@@ -12,6 +12,9 @@ const GRID = [
     ville: "Douala",
     mode: "katihub",
     montantFcfa: 2000,
+    classification: "leger",
+    natureTarif: "fixe",
+    pourcentageBps: 0,
     gratuitDesFcfa: 100000,
     actif: true,
     creeLe: "2026-10-15T08:00:00.000Z",
@@ -24,6 +27,9 @@ const GRID = [
     ville: "Yaoundé",
     mode: "vendeur",
     montantFcfa: 1500,
+    classification: "leger",
+    natureTarif: "fixe",
+    pourcentageBps: 0,
     gratuitDesFcfa: null,
     actif: false,
     creeLe: "2026-10-15T08:00:00.000Z",
@@ -90,6 +96,9 @@ describe("delivery fees workspace", () => {
           ville: "Douala",
           mode: "katihub",
           montantFcfa: 1200,
+          classification: "leger",
+          natureTarif: "fixe",
+          pourcentageBps: 0,
           gratuitDesFcfa: null,
           actif: true,
           creeLe: "2026-10-01T08:00:00.000Z",
@@ -102,6 +111,9 @@ describe("delivery fees workspace", () => {
           ville: "Douala",
           mode: "vendeur",
           montantFcfa: 800,
+          classification: "leger",
+          natureTarif: "fixe",
+          pourcentageBps: 0,
           gratuitDesFcfa: 25000,
           actif: true,
           creeLe: "2026-10-01T08:00:00.000Z",
@@ -137,6 +149,39 @@ describe("delivery fees workspace", () => {
     expect(akwa).toMatch(/2,000/)
     expect(akwa).toContain("free from")
     expect(wrapper.get("[data-testid='delivery-fee-f2']").text()).toContain("Inactive")
+    wrapper.unmount()
+  })
+
+  it("creates a percentage tariff for heavy products", async () => {
+    const commands: Command[] = []
+    api(commands)
+    const wrapper = await mountSuspended(DeliveryFeesWorkspace, { attachTo: document.body })
+    await flushPromises()
+
+    await wrapper.get("[data-testid='delivery-fee-create']").trigger("click")
+    await flushPromises()
+    await setInput("delivery-fee-district", "q-akwa")
+    await setInput("delivery-fee-mode", "katihub")
+    await setInput("delivery-fee-classification", "lourd")
+    await setInput("delivery-fee-nature", "pourcentage")
+    await setInput("delivery-fee-percentage", "5")
+    byTestId("delivery-fee-form")!
+      .querySelector("form")!
+      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+    await vi.waitFor(() => expect(commands).toHaveLength(1))
+
+    expect(commands[0]).toEqual({
+      method: "POST",
+      path: "/",
+      body: {
+        quartierId: "q-akwa",
+        mode: "katihub",
+        montantFcfa: 0,
+        classification: "lourd",
+        natureTarif: "pourcentage",
+        pourcentageBps: 500,
+      },
+    })
     wrapper.unmount()
   })
 
@@ -177,8 +222,27 @@ describe("delivery fees workspace", () => {
     await vi.waitFor(() => expect(commands).toHaveLength(3))
 
     expect(commands).toEqual([
-      { method: "POST", path: "/", body: { quartierId: "q-akwa", mode: "katihub", montantFcfa: 2500 } },
-      { method: "PATCH", path: "f1", body: { montantFcfa: 2500, gratuitDesFcfa: null } },
+      {
+        method: "POST",
+        path: "/",
+        body: {
+          quartierId: "q-akwa",
+          mode: "katihub",
+          montantFcfa: 2500,
+          classification: "leger",
+          natureTarif: "fixe",
+        },
+      },
+      {
+        method: "PATCH",
+        path: "f1",
+        body: {
+          montantFcfa: 2500,
+          classification: "leger",
+          natureTarif: "fixe",
+          gratuitDesFcfa: null,
+        },
+      },
       { method: "PATCH", path: "f2", body: { actif: true } },
     ])
     wrapper.unmount()
