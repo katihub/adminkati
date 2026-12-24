@@ -204,6 +204,9 @@
           "comptoir": "Counter",
           "porte": "At the door"
         },
+        "counter": "Counter that received the payment",
+        "counterPlaceholder": "Select a counter",
+        "counterUnavailable": "Unable to determine an authorized counter. Choose another location or retry.",
         "note": "Note (optional)",
         "notePlaceholder": "Add a payment note",
         "noteInvalid": "A note must contain at least two characters.",

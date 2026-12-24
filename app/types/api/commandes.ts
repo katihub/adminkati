@@ -268,6 +268,7 @@ export interface CollectPaymentInput {
   montant: number
   moyen: MoyenEncaissement
   lieu: LieuEncaissement
+  comptoir?: string
   note?: string
 }
 

@@ -7,9 +7,12 @@ function makeCaisse(overrides: Partial<CaisseListItem> = {}): CaisseListItem {
   return {
     id: "caisse-1",
     porteurId: "membre-1",
+    porteurNom: null,
     journee: "2026-09-08T00:00:00.000Z",
     statut: "ouverte",
+    lotCaisseId: null,
     montantAttendu: 10_000,
+    montantDeclare: null,
     montantCompte: null,
     ecart: null,
     compteePar: null,
@@ -44,17 +47,18 @@ function makeMember(overrides: Partial<TeamMember> = {}): TeamMember {
 const TEAM = [makeMember({ id: "membre-1", nom: "Awa Ngo" }), makeMember({ id: "membre-2", nom: "Paul Eto" })]
 
 describe("filterCaisses", () => {
-  it("keeps only ouverte and litige caisses under the needs-attention filter", () => {
+  it("keeps open, declared, and disputed caisses under the needs-attention filter", () => {
     const caisses = [
       makeCaisse({ id: "c1", statut: "ouverte" }),
-      makeCaisse({ id: "c2", statut: "litige" }),
-      makeCaisse({ id: "c3", statut: "comptee" }),
-      makeCaisse({ id: "c4", statut: "validee" }),
+      makeCaisse({ id: "c2", statut: "declaree" }),
+      makeCaisse({ id: "c3", statut: "litige" }),
+      makeCaisse({ id: "c4", statut: "comptee" }),
+      makeCaisse({ id: "c5", statut: "validee" }),
     ]
 
     const result = filterCaisses(caisses, { searchTerm: "", statusFilter: "attention", selectedPorteurId: null }, TEAM)
 
-    expect(result.map(c => c.id)).toEqual(["c1", "c2"])
+    expect(result.map(c => c.id)).toEqual(["c1", "c2", "c3"])
   })
 
   it("keeps only the exact status when a real status filter is set", () => {
@@ -123,5 +127,13 @@ describe("filterCaisses", () => {
     )
 
     expect(result).toEqual([])
+  })
+
+  it("searches by the backend-resolved name for a courier outside the team roster", () => {
+    const caisses = [makeCaisse({ id: "c1", porteurId: "agent-1", porteurNom: "Livreur Awa" })]
+
+    const result = filterCaisses(caisses, { searchTerm: "awa", statusFilter: undefined, selectedPorteurId: null }, TEAM)
+
+    expect(result.map(c => c.id)).toEqual(["c1"])
   })
 })

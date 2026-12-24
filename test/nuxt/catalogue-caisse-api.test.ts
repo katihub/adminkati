@@ -10,9 +10,11 @@ import { apiQueryKeys } from "@/utils/api-query-keys"
 const caisseListItem = {
   id: "caisse-42",
   porteurId: "member-7",
+  porteurNom: "Awa",
   journee: "2026-09-02",
   statut: "ouverte" as const,
   montantAttendu: 125_000,
+  montantDeclare: null,
   montantCompte: null,
   ecart: null,
   compteePar: null,
@@ -25,12 +27,18 @@ const caisseListItem = {
   _count: { encaissements: 0 },
 }
 const caisseDetail = { ...caisseListItem, encaissements: [] }
+const caissesPage = {
+  elements: [caisseListItem],
+  pagination: { page: 1, parPage: 50, total: 1 },
+}
 const caisseCountResult = {
   id: "caisse-42",
   porteurId: "member-7",
+  porteurNom: "Awa",
   journee: "2026-09-02",
   statut: "comptee" as const,
   montantAttendu: 125_000,
+  montantDeclare: null,
   montantCompte: 125_000,
   ecart: 0,
   compteePar: "member-8",
@@ -171,10 +179,17 @@ describe("catalogue and caisse API integration", () => {
   })
 
   it("reads caisse surfaces and sends reconciliation commands", async () => {
-    const listCleanup = registerEndpoint("/api/v1/caisses", { method: "GET", handler: () => [caisseListItem] })
+    const listCleanup = registerEndpoint("/api/v1/caisses", { method: "GET", handler: () => caissesPage })
     const balanceCleanup = registerEndpoint("/api/v1/caisses/encours", {
       method: "GET",
-      handler: () => [{ porteurId: "member-7", _sum: { montantAttendu: 125_000 } }],
+      handler: () => [
+        {
+          porteurId: "member-7",
+          porteurNom: "Awa",
+          montantEnCoursFcfa: 125_000,
+          nombreCaisses: 1,
+        },
+      ],
     })
     const detailCleanup = registerEndpoint("/api/v1/caisses/caisse-42", { method: "GET", handler: () => caisseDetail })
     const commands: unknown[] = []
@@ -222,8 +237,15 @@ describe("catalogue and caisse API integration", () => {
     await flushPromises()
 
     expect(result?.data.value).toEqual(caisseDetail)
-    expect(list?.data.value).toEqual([caisseListItem])
-    expect(balance?.data.value).toEqual([{ porteurId: "member-7", _sum: { montantAttendu: 125_000 } }])
+    expect(list?.data.value).toEqual(caissesPage)
+    expect(balance?.data.value).toEqual([
+      {
+        porteurId: "member-7",
+        porteurNom: "Awa",
+        montantEnCoursFcfa: 125_000,
+        nombreCaisses: 1,
+      },
+    ])
     expect(commands).toEqual([{ montantCompte: 125_000 }, { montant: 1_000, motif: "non_explique" }, "validate"])
 
     listCleanup()

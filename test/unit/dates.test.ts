@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { formatDateCourte, formatDayMonthYear, formatLabelSeau, formatMonthYear } from "../../app/utils/dates"
+import {
+  formatDateCourte,
+  formatDayMonthYear,
+  formatLabelSeau,
+  formatMonthYear,
+  shopDateInputValue,
+  shopDayEndExclusiveIso,
+  shopDayStartIso,
+} from "../../app/utils/dates"
 
 /**
  * 23:30 UTC is 00:30 the next day in Africa/Douala. Every case below uses that
@@ -42,5 +50,16 @@ describe("shop-time formatting", () => {
     expect(rendu).toContain("Sep")
     expect(rendu).toMatch(/\b1\b/)
     expect(rendu).toContain("2026")
+  })
+
+  it("uses shop-calendar boundaries for date-only transaction filters", () => {
+    expect(shopDateInputValue(new Date(MINUIT_TRENTE_DOUALA))).toBe("2026-09-01")
+    expect(shopDayStartIso("2026-09-01")).toBe("2026-08-31T23:00:00.000Z")
+    expect(shopDayEndExclusiveIso("2026-09-01")).toBe("2026-09-01T23:00:00.000Z")
+  })
+
+  it("rejects invalid shop calendar dates", () => {
+    expect(shopDayStartIso("2026-02-30")).toBeNull()
+    expect(shopDayEndExclusiveIso("not-a-day")).toBeNull()
   })
 })

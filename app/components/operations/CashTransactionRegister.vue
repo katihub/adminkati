@@ -10,6 +10,7 @@ import { toast } from "vue-sonner"
 import { Button } from "@/components/ui/button"
 import { useCaisseShopLedger, useCaisseTransactions } from "@/composables/useCaisse"
 import { apiErrorText } from "@/utils/api-error"
+import { shopDateInputValue, shopDayEndExclusiveIso, shopDayStartIso } from "@/utils/dates"
 import { downloadBlob } from "@/utils/download-file"
 import { formatMontant } from "@/utils/money"
 
@@ -21,8 +22,8 @@ const selectedMethod = ref("")
 const selectedProvider = ref("")
 const searchInput = ref("")
 const appliedSearch = ref("")
-const startDate = ref(new Date(Date.now() - 29 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10))
-const endDate = ref(new Date().toISOString().slice(0, 10))
+const startDate = ref(shopDateInputValue(new Date(Date.now() - 29 * 24 * 60 * 60 * 1000)))
+const endDate = ref(shopDateInputValue(new Date()))
 const page = ref(1)
 const pageSize = 50
 const ledgerPage = ref(1)
@@ -36,10 +37,8 @@ const filters = computed<CaisseTransactionFilters>(() => ({
   moyen: selectedMethod.value || null,
   fournisseur: selectedProvider.value || null,
   recherche: appliedSearch.value || null,
-  du: startDate.value ? `${startDate.value}T00:00:00.000Z` : null,
-  au: endDate.value
-    ? new Date(new Date(`${endDate.value}T00:00:00.000Z`).getTime() + 24 * 60 * 60 * 1000).toISOString()
-    : null,
+  du: startDate.value ? shopDayStartIso(startDate.value) : null,
+  au: endDate.value ? shopDayEndExclusiveIso(endDate.value) : null,
   page: page.value,
   parPage: pageSize,
 }))
@@ -67,7 +66,7 @@ const balanceShops = computed(() => {
   return [...(query.data.value?.boutiques ?? [])]
     .filter(shop => !search || shop.nom.toLocaleLowerCase(locale.value).includes(search))
     .sort((a, b) => {
-      return b.soldeCommandesFcfa - a.soldeCommandesFcfa || a.nom.localeCompare(b.nom, locale.value)
+      return b.soldeTotalFcfa - a.soldeTotalFcfa || a.nom.localeCompare(b.nom, locale.value)
     })
 })
 
@@ -280,6 +279,17 @@ function ledgerMovementAmount(sens: string, montant: number) {
         <Button type="submit" size="sm" variant="outline">{{ t("caisse.transactions.search") }}</Button>
       </form>
 
+      <div
+        v-if="query.data.value"
+        class="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border bg-background p-3"
+      >
+        <div>
+          <h3 class="text-sm font-semibold">{{ t("caisse.transactions.reconciliationBalance") }}</h3>
+          <p class="mt-1 text-xs text-muted-foreground">{{ t("caisse.transactions.reconciliationHelp") }}</p>
+        </div>
+        <strong class="text-sm">{{ amountFormatter(query.data.value.fondsArapprocherFcfa) }}</strong>
+      </div>
+
       <div v-if="query.data.value?.boutiques.length" class="mt-4">
         <h3 class="mb-2 text-sm font-semibold">{{ t("caisse.transactions.shopBalances") }}</h3>
         <p class="mb-3 text-xs text-muted-foreground">{{ t("caisse.transactions.balanceHelp") }}</p>
@@ -296,8 +306,12 @@ function ledgerMovementAmount(sens: string, montant: number) {
           >
             <strong class="block truncate text-sm">{{ shop.nom }}</strong>
             <span class="mt-2 block text-sm font-semibold">
-              {{ t("caisse.transactions.totalBalance") }} ·
-              {{ amountFormatter(shop.soldeCommandesFcfa) }}
+              {{ t("caisse.transactions.totalBalance") }} · {{ amountFormatter(shop.soldeTotalFcfa) }}
+            </span>
+            <span class="mt-1 block text-xs text-muted-foreground">
+              {{ t("caisse.transactions.available") }} · {{ amountFormatter(shop.soldeDisponibleFcfa) }}
+              <span class="mx-1">·</span>
+              {{ t("caisse.transactions.held") }} · {{ amountFormatter(shop.soldeGeleFcfa) }}
             </span>
           </button>
         </div>
@@ -305,6 +319,32 @@ function ledgerMovementAmount(sens: string, montant: number) {
           {{ t("caisse.transactions.noShopMatches") }}
         </p>
       </div>
+
+      <section
+        v-if="query.data.value"
+        class="mt-4 rounded-lg border border-border bg-background p-4"
+        data-testid="counter-cash-summary"
+      >
+        <h3 class="text-sm font-semibold">{{ t("caisse.transactions.cashByCounter") }}</h3>
+        <p class="mt-1 text-xs text-muted-foreground">{{ t("caisse.transactions.cashByCounterHelp") }}</p>
+        <div v-if="query.data.value.collectesParComptoir.length" class="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <div
+            v-for="collecte in query.data.value.collectesParComptoir"
+            :key="collecte.comptoir ?? 'non-attribue'"
+            class="rounded-lg border border-border p-3"
+            :data-testid="`counter-cash-${collecte.comptoir ?? 'non-attribue'}`"
+          >
+            <strong class="block truncate text-sm">
+              {{ collecte.comptoir ?? t("caisse.transactions.unassignedCounter") }}
+            </strong>
+            <span class="mt-2 block text-sm font-semibold">{{ amountFormatter(collecte.montantEspecesFcfa) }}</span>
+            <span class="mt-1 block text-xs text-muted-foreground">
+              {{ t("caisse.transactions.counterCashCount", { count: collecte.nombreEncaissements }) }}
+            </span>
+          </div>
+        </div>
+        <p v-else class="mt-3 text-sm text-muted-foreground">{{ t("caisse.transactions.noCounterCash") }}</p>
+      </section>
 
       <div
         v-if="selectedShop"

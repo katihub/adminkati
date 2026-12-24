@@ -57,6 +57,12 @@ const pending = computed(() => Object.values(mutations).some(mutation => mutatio
 const money = computed(
   () => new Intl.NumberFormat(locale.value, { style: "currency", currency: "XAF", maximumFractionDigits: 0 }),
 )
+const MODE_LABELS: Record<DeliveryMode, string> = {
+  katihub: "operations.deliveryFees.modeKatihub",
+  vendeur: "operations.deliveryFees.modeShop",
+}
+const MODES = Object.keys(MODE_LABELS) as DeliveryMode[]
+const CLASSIFICATIONS: ProductDeliveryClassification[] = ["leger", "lourd", "volumineux", "sensible"]
 const districts = computed(() => {
   const fees = new Map<string, DeliveryFee[]>()
   for (const fee of query.data.value ?? []) fees.set(fee.quartierId, [...(fees.get(fee.quartierId) ?? []), fee])
@@ -65,6 +71,13 @@ const districts = computed(() => {
     quartiers: city.quartiers.map(quartier => ({
       ...quartier,
       fees: fees.get(quartier.id) ?? [],
+      ratesByClassification: CLASSIFICATIONS.map(classification => ({
+        classification,
+        modes: MODES.map(mode => ({
+          mode,
+          fee: (fees.get(quartier.id) ?? []).find(fee => fee.mode === mode && fee.classification === classification),
+        })),
+      })),
     })),
   }))
 })
@@ -91,26 +104,29 @@ const formError = computed(() => {
   return ""
 })
 
-const MODE_LABELS: Record<DeliveryMode, string> = {
-  katihub: "operations.deliveryFees.modeKatihub",
-  vendeur: "operations.deliveryFees.modeShop",
-}
-const MODES = Object.keys(MODE_LABELS) as DeliveryMode[]
-const CLASSIFICATIONS: ProductDeliveryClassification[] = ["leger", "lourd", "volumineux"]
-
 function modeLabel(mode: DeliveryMode) {
   return t(MODE_LABELS[mode] ?? mode)
 }
 
-function openNew(quartierId = "") {
+function feeValue(fee: DeliveryFee) {
+  return fee.natureTarif === DELIVERY_RATE_NATURE.pourcentage
+    ? `${fee.pourcentageBps / 100} %`
+    : money.value.format(fee.montantFcfa)
+}
+
+function openNew(
+  quartierId = "",
+  mode: DeliveryMode = "katihub",
+  classification: ProductDeliveryClassification = "leger",
+) {
   const quartier = availableDistricts.value.find(candidate => candidate.id === quartierId)
   Object.assign(form, {
     quartierId,
     quartier: quartier?.nom ?? "",
     ville: quartier?.ville ?? "",
-    mode: "katihub",
+    mode,
     montant: 0,
-    classification: "leger",
+    classification,
     nature: "fixe",
     pourcentage: 0,
     seuil: "",
@@ -261,7 +277,52 @@ async function confirmDelete() {
               <p v-if="!quartier.fees.length" class="text-xs text-muted-foreground">
                 {{ t("operations.deliveryFees.noTariff") }}
               </p>
-              <ul v-else class="space-y-2">
+              <div class="mb-3 grid gap-2 sm:grid-cols-3" data-testid="delivery-fee-classification-grid">
+                <section
+                  v-for="group in quartier.ratesByClassification"
+                  :key="group.classification"
+                  class="rounded-md border border-border/70 bg-background/50 p-2.5"
+                >
+                  <h5 class="text-xs font-semibold">
+                    {{ t(`operations.deliveryFees.classification.${group.classification}`) }}
+                  </h5>
+                  <ul class="mt-2 space-y-2">
+                    <li
+                      v-for="slot in group.modes"
+                      :key="slot.mode"
+                      class="rounded border border-border/60 px-2 py-1.5"
+                      :data-testid="`delivery-fee-slot-${quartier.id}-${slot.mode}-${group.classification}`"
+                    >
+                      <div class="flex items-start justify-between gap-2">
+                        <span class="text-xs text-muted-foreground">{{ modeLabel(slot.mode) }}</span>
+                        <strong v-if="slot.fee" class="text-right text-xs text-foreground">
+                          {{ feeValue(slot.fee) }}
+                        </strong>
+                        <span v-else class="text-right text-xs text-muted-foreground">
+                          {{ t("operations.deliveryFees.notConfigured") }}
+                        </span>
+                      </div>
+                      <Badge v-if="slot.fee && !slot.fee.actif" variant="outline" class="mt-1">
+                        {{ t("operations.deliveryFees.inactive") }}
+                      </Badge>
+                      <Button
+                        v-if="!slot.fee"
+                        size="sm"
+                        variant="ghost"
+                        class="mt-1 h-7 px-2 text-xs"
+                        :disabled="pending || !quartier.actif || !city.active"
+                        @click="openNew(quartier.id, slot.mode, group.classification)"
+                      >
+                        {{ t("operations.deliveryFees.configure") }}
+                      </Button>
+                    </li>
+                  </ul>
+                </section>
+              </div>
+              <h5 v-if="quartier.fees.length" class="mb-2 text-xs font-semibold text-muted-foreground">
+                {{ t("operations.deliveryFees.configuredRates") }}
+              </h5>
+              <ul v-if="quartier.fees.length" class="space-y-2">
                 <li
                   v-for="fee in quartier.fees"
                   :key="fee.id"
@@ -277,11 +338,7 @@ async function confirmDelete() {
                       <Badge v-if="!fee.actif" variant="outline">{{ t("operations.deliveryFees.inactive") }}</Badge>
                     </div>
                     <p class="mt-1 text-xs text-muted-foreground">
-                      <strong class="text-foreground">{{
-                        fee.natureTarif === DELIVERY_RATE_NATURE.pourcentage
-                          ? `${fee.pourcentageBps / 100} %`
-                          : money.format(fee.montantFcfa)
-                      }}</strong>
+                      <strong class="text-foreground">{{ feeValue(fee) }}</strong>
                       <template v-if="fee.gratuitDesFcfa">
                         ·
                         {{

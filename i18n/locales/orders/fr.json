@@ -204,6 +204,9 @@
           "comptoir": "Comptoir",
           "porte": "À la porte"
         },
+        "counter": "Comptoir ayant reçu l’argent",
+        "counterPlaceholder": "Choisir le comptoir",
+        "counterUnavailable": "Impossible de déterminer un comptoir autorisé. Choisissez un autre lieu ou réessayez.",
         "note": "Note (facultative)",
         "notePlaceholder": "Ajouter une note de paiement",
         "noteInvalid": "Une note doit contenir au moins deux caractères.",

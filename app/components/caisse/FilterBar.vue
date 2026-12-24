@@ -24,15 +24,17 @@ const porteurOptions = computed(() =>
   encoursEntries.value.map(entry => ({ value: entry.porteurId, label: entry.name })),
 )
 
-/** `"attention"` isn't a backend status — it's the same `ouverte ∪ litige` definition
- *  `GET /caisses/encours` uses, offered here as one more filter value alongside the four
- *  real ones since filtering is entirely client-side (`filterCaisses`). */
+/** `"attention"` isn't a backend status — it includes cash awaiting count or resolution,
+ *  offered alongside the real statuses since filtering is client-side (`filterCaisses`). */
 const STATUS_OPTIONS: Exclude<CaisseStatusFilter, undefined>[] = [
   "attention",
   "ouverte",
+  "declaree",
   "comptee",
   "litige",
   "validee",
+  "deposee",
+  "cloturee",
 ]
 
 const fields = computed(() => [

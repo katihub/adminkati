@@ -111,6 +111,12 @@ const manualShopFilters = computed(() => ({
 }))
 const manualShopsQuery = useSellerFinanceOverview(manualShopFilters, manualOpen)
 const manualShop = computed(() => manualShopsQuery.data.value?.boutiques.find(shop => shop.id === manualShopId.value))
+const manualAmountExceedsAvailable = computed(
+  () =>
+    manualShop.value !== undefined &&
+    Number.isSafeInteger(manualAmount.value) &&
+    (manualAmount.value ?? 0) > manualShop.value.soldes.disponibleFcfa,
+)
 const filters = computed<SellerWithdrawalFilters>(() => ({
   ...(status.value ? { statut: status.value } : {}),
   ...(payoutStatus.value ? { statutReversement: payoutStatus.value } : {}),
@@ -171,7 +177,15 @@ function submitManualWithdrawal() {
   const shop = manualShop.value
   const amount = manualAmount.value
   const motif = manualNote.value.trim()
-  if (!shop || !Number.isSafeInteger(amount) || !amount || amount < 5_000 || motif.length < 5 || !manualProof.value)
+  if (
+    !shop ||
+    !Number.isSafeInteger(amount) ||
+    !amount ||
+    amount < 5_000 ||
+    amount > shop.soldes.disponibleFcfa ||
+    motif.length < 5 ||
+    !manualProof.value
+  )
     return
   const cleIdempotence = manualIdempotencyKey.value || crypto.randomUUID()
   manualIdempotencyKey.value = cleIdempotence
@@ -332,7 +346,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
           <p class="mt-1 text-sm text-muted-foreground">{{ t("description") }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <Button variant="outline" @click="openManualPayment">
+          <Button variant="outline" data-testid="seller-manual-payment-open" @click="openManualPayment">
             <Icon name="ph:money" class="mr-2" />{{ t("sellerPayment") }}
           </Button>
           <Button :disabled="acquireCommissions.isPending.value" @click="acquireCommissions.mutate(100)"
@@ -361,11 +375,11 @@ function proofUrl(withdrawalId: string, proofId: string) {
         {{ t("loadingOverview") }}
       </p>
       <section v-else-if="overviewQuery.data.value" class="space-y-4 rounded-xl border border-border bg-card p-4">
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div class="rounded-lg bg-muted p-3">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+          <div class="rounded-lg bg-muted p-3" data-testid="seller-finance-available-total">
             <p class="text-xs text-muted-foreground">{{ t("availableTotal") }}</p>
-            <strong>{{ money.format(overviewQuery.data.value.totaux.soldeCommandesFcfa) }}</strong>
-            <small class="mt-1 block text-muted-foreground">{{ t("ordersBalanceHelp") }}</small>
+            <strong>{{ money.format(overviewQuery.data.value.totaux.disponibleFcfa) }}</strong>
+            <small class="mt-1 block text-muted-foreground">{{ t("availableTotalHelp") }}</small>
           </div>
           <div class="rounded-lg bg-muted p-3">
             <p class="text-xs text-muted-foreground">{{ t("heldTotal") }}</p>
@@ -374,6 +388,14 @@ function proofUrl(withdrawalId: string, proofId: string) {
           <div class="rounded-lg bg-muted p-3">
             <p class="text-xs text-muted-foreground">{{ t("pendingRequests") }}</p>
             <strong>{{ overviewQuery.data.value.totaux.demandesEnAttente }}</strong>
+          </div>
+          <div class="rounded-lg bg-muted p-3" data-testid="seller-finance-to-initiate">
+            <p class="text-xs text-muted-foreground">{{ t("payoutsToInitiate") }}</p>
+            <strong>{{ overviewQuery.data.value.totaux.reversementsAInitier }}</strong>
+          </div>
+          <div class="rounded-lg bg-muted p-3">
+            <p class="text-xs text-muted-foreground">{{ t("payoutsInProgress") }}</p>
+            <strong>{{ overviewQuery.data.value.totaux.reversementsEnCours }}</strong>
           </div>
           <div class="rounded-lg bg-warning/10 p-3">
             <p class="text-xs text-muted-foreground">{{ t("reconciliationRequired") }}</p>
@@ -395,8 +417,9 @@ function proofUrl(withdrawalId: string, proofId: string) {
             v-for="shop in overviewQuery.data.value.boutiques"
             :key="shop.id"
             type="button"
-            class="grid gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted/70 md:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]"
+            class="grid gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted/70 md:grid-cols-[minmax(0,1.5fr)_repeat(6,minmax(0,1fr))]"
             :class="{ 'border-primary bg-primary/5': shopId === shop.id }"
+            :data-testid="`seller-finance-shop-${shop.id}`"
             @click="shopId = shop.id"
           >
             <span class="min-w-0">
@@ -405,7 +428,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
             </span>
             <span
               ><small class="block text-muted-foreground">{{ t("availableTotal") }}</small
-              >{{ money.format(shop.soldeCommandesFcfa) }}</span
+              >{{ money.format(shop.soldes.disponibleFcfa) }}</span
             >
             <span
               ><small class="block text-muted-foreground">{{ t("held") }}</small
@@ -414,6 +437,14 @@ function proofUrl(withdrawalId: string, proofId: string) {
             <span
               ><small class="block text-muted-foreground">{{ t("pendingShort") }}</small
               >{{ shop.demandesEnAttente }}</span
+            >
+            <span
+              ><small class="block text-muted-foreground">{{ t("payoutsToInitiateShort") }}</small
+              >{{ shop.reversementsAInitier }}</span
+            >
+            <span
+              ><small class="block text-muted-foreground">{{ t("payoutsInProgressShort") }}</small
+              >{{ shop.reversementsEnCours }}</span
             >
             <span
               ><small class="block text-muted-foreground">{{ t("reconciliationShort") }}</small
@@ -500,6 +531,12 @@ function proofUrl(withdrawalId: string, proofId: string) {
             <label class="grid gap-1 text-sm">
               {{ t("amount") }}
               <Input v-model.number="manualAmount" type="number" min="5000" step="1" required />
+              <span v-if="manualShop" class="text-xs text-muted-foreground">
+                {{ t("manualAvailable", { amount: money.format(manualShop.soldes.disponibleFcfa) }) }}
+              </span>
+              <span v-if="manualAmountExceedsAvailable" class="text-xs text-destructive" role="alert">
+                {{ t("manualExceedsAvailable") }}
+              </span>
             </label>
             <label class="grid gap-1 text-sm">
               {{ t("manualMode") }}
@@ -543,6 +580,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
                   !Number.isSafeInteger(manualAmount) ||
                   !manualAmount ||
                   manualAmount < 5000 ||
+                  manualAmountExceedsAvailable ||
                   manualNote.trim().length < 5 ||
                   !manualProof
                 "
@@ -712,12 +750,17 @@ function proofUrl(withdrawalId: string, proofId: string) {
               class="flex flex-wrap items-center justify-between gap-3"
             >
               <p class="text-sm text-muted-foreground">
-                {{ t("payoutPending", { reference: item.reversementPsp.transId ?? "—" }) }}
+                {{
+                  t("payoutPending", {
+                    reference: item.reversementPsp.transId ?? item.reversementPsp.referenceInterne,
+                  })
+                }}
               </p>
               <Button
-                v-if="item.reversementPsp.transId"
+                v-if="item.reversementPsp.transId || item.reversementPsp.statut === 'verification_requise'"
                 variant="outline"
                 :disabled="reconcileTransfer.isPending.value"
+                :data-testid="`seller-payout-reconcile-${item.id}`"
                 @click="reconcileTransfer.mutate(item.id)"
               >
                 {{ t("reconcile") }}
@@ -809,17 +852,21 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "shop": "Shop account",
     "allShops": "All shops — select a shop to view its ledger",
     "available": "Accounting balance available",
-    "ordersBalanceHelp": "Net product value of fully paid marketplace orders with a successful Kratospay transaction, less seller payouts.",
+    "availableTotalHelp": "Current available amount from the seller accounting ledger; held funds are excluded.",
     "held": "Held",
-    "availableTotal": "Seller balance from paid Kratospay orders (less payouts)",
+    "availableTotal": "Available accounting balance",
     "heldTotal": "Held funds (all shops)",
     "pendingRequests": "Withdrawal requests to review",
+    "payoutsToInitiate": "Payouts to initiate or retry",
+    "payoutsInProgress": "Payouts in progress",
     "reconciliationRequired": "PSP payouts requiring reconciliation",
     "shopsOverview": "Shop balances and actions",
     "loadingOverview": "Loading shop finance overview…",
     "searchShop": "Search shop or seller",
     "noShops": "No shops found.",
     "pendingShort": "To review",
+    "payoutsToInitiateShort": "To pay / retry",
+    "payoutsInProgressShort": "In progress",
     "reconciliationShort": "To reconcile",
     "selectedShop": "Selected shop ledger is shown below.",
     "chooseShop": "Select a shop above to view its ledger.",
@@ -860,6 +907,8 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "createdAt": "Request date",
     "withdrawalStatus": "Withdrawal status",
     "amount": "Amount (XAF)",
+    "manualAvailable": "Available accounting balance: {amount}",
+    "manualExceedsAvailable": "The manual payout cannot exceed the available accounting balance.",
     "pspReference": "PSP reference",
     "withdrawalStatuses": {
       "demande": "Requested",
@@ -911,17 +960,21 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "shop": "Compte boutique",
     "allShops": "Toutes les boutiques — choisir pour consulter le registre",
     "available": "Solde comptable disponible",
-    "ordersBalanceHelp": "Montant net des produits des commandes marketplace entièrement payées avec une transaction Kratospay réussie, moins les reversements vendeurs.",
+    "availableTotalHelp": "Montant actuellement disponible dans le registre comptable vendeur ; les fonds gelés en sont exclus.",
     "held": "Gelé",
-    "availableTotal": "Solde vendeur des commandes Kratospay payées (moins reversements)",
+    "availableTotal": "Solde comptable disponible",
     "heldTotal": "Fonds gelés (toutes boutiques)",
     "pendingRequests": "Demandes de retrait à examiner",
+    "payoutsToInitiate": "Reversements à initier ou relancer",
+    "payoutsInProgress": "Reversements en cours",
     "reconciliationRequired": "Reversements PSP à rapprocher",
     "shopsOverview": "Soldes et actions par boutique",
     "loadingOverview": "Chargement de la synthèse des boutiques…",
     "searchShop": "Rechercher une boutique ou un vendeur",
     "noShops": "Aucune boutique trouvée.",
     "pendingShort": "À examiner",
+    "payoutsToInitiateShort": "À verser / relancer",
+    "payoutsInProgressShort": "En cours",
     "reconciliationShort": "À rapprocher",
     "selectedShop": "Le registre de la boutique sélectionnée s’affiche ci-dessous.",
     "chooseShop": "Sélectionnez une boutique ci-dessus pour consulter son registre.",
@@ -962,6 +1015,8 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "createdAt": "Date de demande",
     "withdrawalStatus": "Statut retrait",
     "amount": "Montant (FCFA)",
+    "manualAvailable": "Solde comptable disponible : {amount}",
+    "manualExceedsAvailable": "Le retrait manuel ne peut pas dépasser le solde comptable disponible.",
     "pspReference": "Référence PSP",
     "withdrawalStatuses": {
       "demande": "Demandée",

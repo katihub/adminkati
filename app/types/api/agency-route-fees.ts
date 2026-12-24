@@ -4,6 +4,7 @@ export interface AgencyRouteFee {
   villeDepart: string
   villeArriveeId: string
   villeArrivee: string
+  classification: ProductDeliveryClassification
   tauxBps: number
   minimumFcfa: number
   actif: boolean
@@ -11,9 +12,12 @@ export interface AgencyRouteFee {
   modifieLe: string
 }
 
+export type ProductDeliveryClassification = "leger" | "lourd" | "volumineux" | "sensible"
+
 export interface AgencyRouteFeeInput {
   villeDepartId: string
   villeArriveeId: string
+  classification: ProductDeliveryClassification
   tauxBps: number
   minimumFcfa: number
 }

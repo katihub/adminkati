@@ -3,9 +3,8 @@ import { defineStore } from "pinia"
 import { ref } from "vue"
 
 /**
- * `"attention"` is `ouverte ∪ litige`, the same definition `GET /caisses/encours` uses for
- *  outstanding cash — a selectable value, not the default. `undefined` means no filter (all
- *  statuses), and that's where the filter starts.
+ * `"attention"` is cash awaiting count or discrepancy resolution — a selectable value, not
+ *  the default. `undefined` means no filter (all statuses), and that's where the filter starts.
  */
 export type CaisseStatusFilter = StatutRemiseCaisse | "attention" | undefined
 

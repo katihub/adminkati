@@ -660,14 +660,19 @@
       "delivery": {
         "leger": "Light product",
         "lourd": "Heavy product",
-        "volumineux": "Bulky product"
+        "volumineux": "Bulky product",
+        "sensible": "Sensitive product"
       }
     },
     "deliveryFees": {
-      "help": "Configure fixed Kati Express and shop-delivery fees for each neighbourhood. The customer sees the fee as soon as they select their neighbourhood. Pickup at the shop is always free.",
+      "help": "Configure Kati Express and shop-delivery fees for each neighbourhood and for light, heavy, bulky, or sensitive products. Configured and missing tariffs are shown below. Pickup at the shop is always free.",
       "agencyRule": "Travel-agency percentages are configured in the dedicated Agency route fees interface.",
       "create": "New tariff",
-      "addMode": "Other mode",
+      "addMode": "Add a tariff",
+      "ratesByClassification": "Fees by product type",
+      "configuredRates": "Configured tariffs and actions",
+      "notConfigured": "Not configured",
+      "configure": "Configure",
       "empty": "No neighbourhoods are configured. Add a city and its neighbourhoods in Localities first.",
       "noTariff": "No fee configured yet for this neighbourhood.",
       "modeKatihub": "Kati Express",
@@ -688,7 +693,8 @@
         "label": "Product classification",
         "leger": "Light product",
         "lourd": "Heavy product",
-        "volumineux": "Bulky product"
+        "volumineux": "Bulky product",
+        "sensible": "Sensitive product"
       },
       "nature": "Calculation type",
       "fixed": "Fixed price",

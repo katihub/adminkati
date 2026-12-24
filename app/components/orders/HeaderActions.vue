@@ -47,6 +47,7 @@ const { t } = useI18n()
       v-model:open="paymentOpen"
       :reference="order.reference"
       :remaining="order.resteAPayer"
+      :order-comptoir="order.comptoir"
       :roles="roles"
       :status="order.statut"
       :in-perimetre="inPerimetre"

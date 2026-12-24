@@ -160,7 +160,7 @@ describe("marketplace categories workspace", () => {
     await setInput("category-name", "Électroménager")
     await setInput("category-warranty-value", "2")
     await setInput("category-warranty-unit", "annees")
-    await setInput("category-delivery-classification-input", "volumineux")
+    await setInput("category-delivery-classification-input", "sensible")
     byTestId("category-submit")!.click()
     await flushPromises()
 
@@ -172,7 +172,7 @@ describe("marketplace categories workspace", () => {
           nom: "Électroménager",
           ordre: 0,
           garantie: { valeur: 2, unite: "annees" },
-          classificationLivraison: "volumineux",
+          classificationLivraison: "sensible",
         },
       },
     ])

@@ -72,9 +72,12 @@ function makeCaisse(overrides: Partial<CaisseDetail> = {}): CaisseDetail {
   return {
     id: "caisse-1",
     porteurId: "membre-porteur",
+    porteurNom: null,
     journee: "2026-09-08T00:00:00.000Z",
     statut: "ouverte",
+    lotCaisseId: null,
     montantAttendu: 15_000,
+    montantDeclare: null,
     montantCompte: null,
     ecart: null,
     compteePar: null,
@@ -117,6 +120,30 @@ describe("caisse detail panel", () => {
 
     expect(wrapper.get("[data-testid='caisse-detail-counted']").text()).toContain("15,000")
     expect(wrapper.get("[data-testid='caisse-detail-counted-by']").text()).toBe("Paul Eto")
+
+    wrapper.unmount()
+  })
+
+  it("shows the holder-declared amount separately from the expected and counted amounts", async () => {
+    seedRoster()
+    const wrapper = await mountSuspended(CaisseDetailPanel, {
+      props: { caisse: makeCaisse({ statut: "declaree", montantDeclare: 14_000 }) },
+    })
+    await flushPromises()
+
+    expect(wrapper.get("[data-testid='caisse-detail-declared']").text()).toContain("14,000")
+
+    wrapper.unmount()
+  })
+
+  it("uses the backend courier identity when the holder is not a team member", async () => {
+    seedRoster()
+    const wrapper = await mountSuspended(CaisseDetailPanel, {
+      props: { caisse: makeCaisse({ porteurId: "agent-1", porteurNom: "Livreur Awa" }) },
+    })
+    await flushPromises()
+
+    expect(wrapper.get("[data-testid='caisse-detail-porteur']").text()).toBe("Livreur Awa")
 
     wrapper.unmount()
   })
@@ -236,11 +263,11 @@ describe("caisse detail panel", () => {
     valideeWrapper.unmount()
   })
 
-  it("offers the count action for ouverte and litige caisses, but not comptee or validee", async () => {
+  it("offers the count action for ouverte, declaree, and litige caisses, but not later statuses", async () => {
     seedRoster()
     seedSession("membre-validateur")
 
-    for (const statut of ["ouverte", "litige"] as const) {
+    for (const statut of ["ouverte", "declaree", "litige"] as const) {
       const wrapper = await mountSuspended(CaisseDetailPanel, {
         props: { caisse: makeCaisse({ statut, compteePar: statut === "litige" ? "membre-compteur" : null }) },
       })
@@ -249,7 +276,7 @@ describe("caisse detail panel", () => {
       wrapper.unmount()
     }
 
-    for (const statut of ["comptee", "validee"] as const) {
+    for (const statut of ["comptee", "validee", "deposee", "cloturee"] as const) {
       const wrapper = await mountSuspended(CaisseDetailPanel, {
         props: { caisse: makeCaisse({ statut, compteePar: "membre-compteur", montantCompte: 15_000, ecart: 0 }) },
       })
@@ -269,6 +296,38 @@ describe("caisse detail panel", () => {
     const trigger = wrapper.get("[data-testid='caisse-count-dialog-trigger']")
     expect(trigger.attributes("disabled")).toBeDefined()
     expect(trigger.attributes("title")).toBe("You opened this caisse — someone else must count it")
+
+    wrapper.unmount()
+  })
+
+  it("does not allow recounting after a discrepancy has been named", async () => {
+    seedRoster()
+    seedSession("membre-validateur")
+
+    const wrapper = await mountSuspended(CaisseDetailPanel, {
+      props: {
+        caisse: makeCaisse({
+          statut: "litige",
+          montantCompte: 14_500,
+          ecart: -500,
+          ecarts: [
+            {
+              id: "ec1",
+              remiseCaisseId: "caisse-1",
+              montant: 500,
+              motif: "erreur_saisie",
+              commentaire: null,
+              arbitrePar: "membre-validateur",
+              creeLe: "2026-09-08T20:10:00.000Z",
+            },
+          ],
+        }),
+      },
+    })
+    await flushPromises()
+
+    expect(wrapper.find("[data-testid='caisse-count-dialog-trigger']").exists()).toBe(false)
+    expect(wrapper.find("[data-testid='caisse-validate-dialog-trigger']").exists()).toBe(true)
 
     wrapper.unmount()
   })

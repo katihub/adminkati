@@ -3,6 +3,9 @@ export type TypeTransactionFinanciere =
   | "acompte_affecte"
   | "remboursement"
   | "encaissement_cod"
+  | "paiement_collecte"
+  | "encaissement_commande"
+  | "paiement_publicite"
   | "commission_acquise"
   | "dette_vendeur"
   | "gel_retrait"
@@ -17,7 +20,7 @@ export type TypeTransactionFinanciere =
 
 export type TypeCompteFinancier =
   | "encaisse_plateforme"
-  | "especes_livreur"
+  | "especes_porteur"
   | "especes_superviseur"
   | "acompte_client"
   | "creance_client"
@@ -31,3 +34,4 @@ export type TypeCompteFinancier =
   | "revenu_services"
   | "avance_echelonnement_client"
   | "revenu_echelonnement_abandonne"
+  | "fonds_a_rapprocher"

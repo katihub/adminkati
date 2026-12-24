@@ -16,7 +16,9 @@ const ROUTES = [
     villeDepart: "Douala",
     villeArriveeId: "kribi",
     villeArrivee: "Kribi",
+    classification: "leger",
     tauxBps: 500,
+    minimumFcfa: 0,
     actif: true,
     creeLe: "2026-11-27T08:00:00.000Z",
     modifieLe: "2026-11-27T08:00:00.000Z",
@@ -68,6 +70,7 @@ describe("agency route fees workspace", () => {
     expect(route).toContain("Douala")
     expect(route).toContain("Kribi")
     expect(route).toContain("5")
+    expect(route).toContain("Light")
     wrapper.unmount()
   })
 
@@ -84,6 +87,7 @@ describe("agency route fees workspace", () => {
     expect(submit.disabled).toBe(true)
 
     await select("agency-route-arrival", "kribi")
+    await select("agency-route-classification", "sensible")
     const rate = document.querySelector<HTMLInputElement>("[data-testid='agency-route-rate']")!
     rate.value = "10"
     rate.dispatchEvent(new Event("input"))
@@ -91,7 +95,15 @@ describe("agency route fees workspace", () => {
     submit.dispatchEvent(new MouseEvent("click"))
 
     await vi.waitFor(() =>
-      expect(created).toEqual([{ villeDepartId: "maroua", villeArriveeId: "kribi", tauxBps: 1000 }]),
+      expect(created).toEqual([
+        {
+          villeDepartId: "maroua",
+          villeArriveeId: "kribi",
+          classification: "sensible",
+          tauxBps: 1000,
+          minimumFcfa: 0,
+        },
+      ]),
     )
     wrapper.unmount()
   })

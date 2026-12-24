@@ -5,12 +5,19 @@ import type {
   CaisseDiscrepancyInput,
   CaisseDiscrepancyResult,
   CaisseEncours,
-  CaisseListItem,
+  CaisseListFilters,
+  CaisseListPage,
+  CaisseLotDetail,
+  CaisseLotMutationResult,
+  CaisseLotsFilters,
+  CaisseLotsPage,
   CaisseShopLedgerFilters,
   CaisseShopLedgerPage,
   CaisseTransactionFilters,
   CaisseTransactionsPage,
   CaisseValidationResult,
+  CreerLotCaisseInput,
+  DeposerLotCaisseInput,
 } from "@/types/api/caisse"
 import type { MaybeRefOrGetter } from "vue"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query"
@@ -27,13 +34,35 @@ export function useCaisse(id: MaybeRefOrGetter<string>) {
   })
 }
 
-export function useCaisses(status?: MaybeRefOrGetter<string | undefined>) {
+export function useCaisses(filters: MaybeRefOrGetter<CaisseListFilters> = { page: 1, parPage: 50 }) {
   const apiFetch = useApiFetch()
-  const selected = computed(() => toValue(status))
-  return useQuery<CaisseListItem[]>({
+  const selected = computed(() => toValue(filters))
+  return useQuery<CaisseListPage>({
     queryKey: computed(() => apiQueryKeys.caisse.list(selected.value)),
-    queryFn: () =>
-      apiFetch<CaisseListItem[]>("/caisses", { query: selected.value ? { statut: selected.value } : undefined }),
+    queryFn: () => apiFetch<CaisseListPage>("/caisses", { query: { ...selected.value } }),
+  })
+}
+
+export function useCaisseLots(filters: MaybeRefOrGetter<CaisseLotsFilters>) {
+  const apiFetch = useApiFetch()
+  const selected = computed(() => toValue(filters))
+  return useQuery<CaisseLotsPage>({
+    queryKey: computed(() => apiQueryKeys.caisse.lots(selected.value)),
+    queryFn: () => apiFetch<CaisseLotsPage>("/caisses/lots", { query: selected.value }),
+  })
+}
+
+export function useCaisseLot(id: MaybeRefOrGetter<string | null>) {
+  const apiFetch = useApiFetch()
+  const selectedId = computed(() => toValue(id))
+  return useQuery<CaisseLotDetail>({
+    queryKey: computed(() => apiQueryKeys.caisse.lot(selectedId.value)),
+    queryFn: () => {
+      const lotId = selectedId.value
+      if (!lotId) throw new Error("Un lot doit être sélectionné pour lire son détail.")
+      return apiFetch<CaisseLotDetail>(`/caisses/lots/${encodeURIComponent(lotId)}`)
+    },
+    enabled: computed(() => Boolean(selectedId.value)),
   })
 }
 
@@ -82,6 +111,7 @@ export function useCaisseMutations() {
     if (id) await queryClient.invalidateQueries({ queryKey: apiQueryKeys.caisse.detail(id) })
     await queryClient.invalidateQueries({ queryKey: apiQueryKeys.orders.all })
   }
+
   const count = useMutation<CaisseCountResult, Error, { id: string; input: CaisseCountInput }>({
     mutationFn: ({ id, input }) => apiWrite(`/caisses/${id}/compter`, { method: "POST", body: input }),
     onSuccess: (_data, variables) => invalidate(variables.id),
@@ -95,4 +125,33 @@ export function useCaisseMutations() {
     onSuccess: (_data, id) => invalidate(id),
   })
   return { count, nameDiscrepancy, validate }
+}
+
+export function useCaisseLotMutations() {
+  const apiWrite = useApiWrite()
+  const queryClient = useQueryClient()
+  const invalidate = async () => queryClient.invalidateQueries({ queryKey: apiQueryKeys.caisse.all })
+
+  const create = useMutation<CaisseLotMutationResult, Error, CreerLotCaisseInput>({
+    mutationFn: body => apiWrite<CaisseLotMutationResult>("/caisses/lots", { method: "POST", body }),
+    onSuccess: invalidate,
+  })
+  const deposit = useMutation<CaisseLotMutationResult, Error, { id: string; input: DeposerLotCaisseInput }>({
+    mutationFn: ({ id, input }) =>
+      apiWrite<CaisseLotMutationResult>(`/caisses/lots/${encodeURIComponent(id)}/depot`, {
+        method: "POST",
+        body: input,
+      }),
+    onSuccess: invalidate,
+  })
+  const arbitrate = useMutation<CaisseLotMutationResult, Error, { id: string; decision: string }>({
+    mutationFn: ({ id, decision }) =>
+      apiWrite<CaisseLotMutationResult>(`/caisses/lots/${encodeURIComponent(id)}/arbitrage`, {
+        method: "POST",
+        body: { decision },
+      }),
+    onSuccess: invalidate,
+  })
+
+  return { create, deposit, arbitrate }
 }

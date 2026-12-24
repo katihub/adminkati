@@ -3,8 +3,8 @@ import type { CaisseListItem, StatutRemiseCaisse } from "@/types/api/caisse"
 import type { TeamMember } from "@/types/api/equipe"
 import { resolveMemberName } from "./resolve-member-name"
 
-/** Same definition `GET /caisses/encours` uses for outstanding cash. */
-const ATTENTION_STATUSES: StatutRemiseCaisse[] = ["ouverte", "litige"]
+/** Cash awaiting count or discrepancy resolution. */
+const ATTENTION_STATUSES: StatutRemiseCaisse[] = ["ouverte", "declaree", "litige"]
 
 export interface CaisseFilterCriteria {
   searchTerm: string
@@ -34,7 +34,7 @@ export function filterCaisses(
     }
 
     if (search) {
-      const name = resolveMemberName(caisse.porteurId, team) ?? ""
+      const name = caisse.porteurNom ?? resolveMemberName(caisse.porteurId, team) ?? ""
       if (!name.toLowerCase().includes(search)) return false
     }
 

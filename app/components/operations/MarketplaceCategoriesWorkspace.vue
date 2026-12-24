@@ -437,6 +437,9 @@ async function confirmDelete() {
               <NativeSelectOption value="volumineux">{{
                 t("operations.categories.delivery.volumineux")
               }}</NativeSelectOption>
+              <NativeSelectOption value="sensible">{{
+                t("operations.categories.delivery.sensible")
+              }}</NativeSelectOption>
             </NativeSelect>
             <p class="text-xs text-muted-foreground">{{ t("operations.categories.deliveryHelp") }}</p>
           </div>

@@ -10,9 +10,12 @@ function makeCaisse(overrides: Partial<CaisseListItem> = {}): CaisseListItem {
   return {
     id: "caisse-1",
     porteurId: "membre-1",
+    porteurNom: null,
     journee: "2026-09-08T00:00:00.000Z",
     statut: "ouverte",
+    lotCaisseId: null,
     montantAttendu: 10_000,
+    montantDeclare: null,
     montantCompte: null,
     ecart: null,
     compteePar: null,
@@ -67,7 +70,12 @@ function seedRoster() {
 }
 
 function seedCaisses(caisses: CaisseListItem[]) {
-  useNuxtApp().$queryClient.setQueryData(apiQueryKeys.caisse.list(), caisses)
+  const filters = { page: 1, parPage: 50 }
+  useNuxtApp().$queryClient.setQueryData(apiQueryKeys.caisse.list(filters), {
+    elements: caisses,
+    pagination: { ...filters, total: caisses.length },
+  })
+  useNuxtApp().$queryClient.setQueryData(apiQueryKeys.caisse.encours, [])
 }
 
 function seedCaisseDetail(caisse: CaisseListItem) {

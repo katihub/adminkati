@@ -47,3 +47,65 @@ export function formatMonthYear(iso: string, locale: string): string {
 export function formatDayMonthYear(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { timeZone: FUSEAU_BOUTIQUE, dateStyle: "medium" }).format(new Date(iso))
 }
+
+/** A date-input value for an instant, using the shop's calendar rather than the browser's. */
+export function shopDateInputValue(instant: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: FUSEAU_BOUTIQUE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(instant)
+  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find(part => part.type === type)?.value
+  const year = value("year")
+  const month = value("month")
+  const day = value("day")
+  if (!year || !month || !day) throw new Error("Unable to format the shop calendar date")
+  return `${year}-${month}-${day}`
+}
+
+/** The UTC instant corresponding to midnight at the start of a shop-calendar day. */
+export function shopDayStartIso(day: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
+  if (!match) return null
+  const [, yearText, monthText, dayText] = match
+  const year = Number(yearText)
+  const month = Number(monthText)
+  const date = Number(dayText)
+  const utcMidnight = Date.UTC(year, month - 1, date)
+  const candidate = new Date(utcMidnight)
+  if (candidate.getUTCFullYear() !== year || candidate.getUTCMonth() + 1 !== month || candidate.getUTCDate() !== date) {
+    return null
+  }
+
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: FUSEAU_BOUTIQUE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(candidate)
+  const value = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(part => part.type === type)?.value)
+  const localAsUtc = Date.UTC(
+    value("year"),
+    value("month") - 1,
+    value("day"),
+    value("hour"),
+    value("minute"),
+    value("second"),
+  )
+  if (!Number.isFinite(localAsUtc)) throw new Error("Unable to determine the shop timezone offset")
+  return new Date(utcMidnight - (localAsUtc - utcMidnight)).toISOString()
+}
+
+/** Exclusive UTC end bound for an inclusive shop-calendar date. */
+export function shopDayEndExclusiveIso(day: string): string | null {
+  const start = shopDayStartIso(day)
+  if (!start) return null
+  const next = new Date(`${day}T00:00:00.000Z`)
+  next.setUTCDate(next.getUTCDate() + 1)
+  return shopDayStartIso(next.toISOString().slice(0, 10))
+}

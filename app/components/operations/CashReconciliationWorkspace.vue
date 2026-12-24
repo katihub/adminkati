@@ -1,20 +1,30 @@
 <script setup lang="ts">
 import type { Filter } from "@/components/vuzeno/filters"
 import type { CaisseStatusFilter } from "@/stores/caisse-workspace"
-import type { CaisseDetail, CaisseEncours, CaisseListItem } from "@/types/api/caisse"
+import type { CaisseDetail, CaisseEncours, CaisseListFilters, CaisseListPage } from "@/types/api/caisse"
 import type { CaisseFilterCriteria } from "@/utils/filter-caisses"
-import { computed } from "vue"
+import { computed, ref, watch } from "vue"
 import { prefetchApi } from "@/composables/useApi"
 import { useCaisse, useCaisses } from "@/composables/useCaisse"
 import { prefetchTeam } from "@/composables/useTeam"
 import { useCaisseWorkspaceStore } from "@/stores/caisse-workspace"
 import { apiQueryKeys } from "@/utils/api-query-keys"
 
-const STATUS_VALUES: Exclude<CaisseStatusFilter, undefined>[] = ["attention", "ouverte", "comptee", "litige", "validee"]
+const STATUS_VALUES: Exclude<CaisseStatusFilter, undefined>[] = [
+  "attention",
+  "ouverte",
+  "declaree",
+  "comptee",
+  "litige",
+  "validee",
+  "deposee",
+  "cloturee",
+]
 
 const { t } = useI18n()
 const route = useRoute()
 const workspace = useCaisseWorkspaceStore()
+const caissePage = ref(1)
 
 const filters = computed<CaisseFilterCriteria>({
   get: () => ({
@@ -58,6 +68,21 @@ const hasActiveToolbarFilters = computed(
     filters.value.selectedPorteurId !== null,
 )
 
+const caisseFilters = computed<CaisseListFilters>(() => ({
+  page: caissePage.value,
+  parPage: 50,
+  ...(filters.value.statusFilter ? { statut: filters.value.statusFilter } : {}),
+  ...(filters.value.selectedPorteurId ? { porteurId: filters.value.selectedPorteurId } : {}),
+  ...(filters.value.searchTerm.trim() ? { recherche: filters.value.searchTerm.trim() } : {}),
+}))
+
+watch(
+  () => [filters.value.searchTerm, filters.value.statusFilter, filters.value.selectedPorteurId],
+  () => {
+    caissePage.value = 1
+  },
+)
+
 function clearToolbarFilters() {
   workspace.setSearchTerm("")
   workspace.setStatusFilter(undefined)
@@ -75,7 +100,9 @@ const queryClient = useNuxtApp().$queryClient
 
 if (import.meta.server) {
   await Promise.allSettled([
-    prefetchApi<CaisseListItem[]>(queryClient, apiQueryKeys.caisse.list(), "/caisses"),
+    prefetchApi<CaisseListPage>(queryClient, apiQueryKeys.caisse.list(caisseFilters.value), "/caisses", {
+      ...caisseFilters.value,
+    }),
     prefetchApi<CaisseEncours[]>(queryClient, apiQueryKeys.caisse.encours, "/caisses/encours"),
     prefetchTeam(queryClient, { taille: 200 }),
     explicitId.value
@@ -90,8 +117,8 @@ if (import.meta.server) {
 
 /** Nothing in the URL yet on first load — the list is already fetched (prefetched above), so open
  *  its first row rather than leaving the detail panel empty for no reason. */
-const { data: caisseList } = useCaisses()
-const effectiveId = computed(() => explicitId.value ?? caisseList.value?.[0]?.id ?? null)
+const { data: caisseList } = useCaisses(caisseFilters)
+const effectiveId = computed(() => explicitId.value ?? caisseList.value?.elements[0]?.id ?? null)
 const {
   data: selectedCaisse,
   isPending: isCaissePending,
@@ -101,6 +128,15 @@ const {
 
 function selectCaisse(id: string) {
   void navigateTo({ path: route.path, query: { ...route.query, caisse: id } })
+}
+
+function selectPage(page: number) {
+  caissePage.value = page
+  if (explicitId.value) {
+    const query = { ...route.query }
+    delete query.caisse
+    void navigateTo({ path: route.path, query })
+  }
 }
 </script>
 
@@ -116,7 +152,13 @@ function selectCaisse(id: string) {
 
     <div class="grid flex-1 min-h-0 w-full grid-cols-1 border-t border-border bg-card lg:grid-cols-[300px_1fr]">
       <div class="h-full overflow-hidden border-r border-border bg-card" data-testid="caisse-workspace-sidebar">
-        <CaisseListPanel :criteria="filters" :selected-id="effectiveId" @select="selectCaisse" />
+        <CaisseListPanel
+          :criteria="filters"
+          :selected-id="effectiveId"
+          :page="caissePage"
+          @select="selectCaisse"
+          @page-change="selectPage"
+        />
       </div>
 
       <div class="h-full overflow-y-auto bg-muted/70" data-testid="caisse-detail-panel">

@@ -1,5 +1,5 @@
 export type WarrantyUnit = "mois" | "annees"
-export type ProductDeliveryClassification = "leger" | "lourd" | "volumineux"
+export type ProductDeliveryClassification = "leger" | "lourd" | "volumineux" | "sensible"
 
 /** The warranty that applies to a node: its own, or its parent's when `heritee`. */
 export interface CategoryWarranty {

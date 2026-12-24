@@ -1,4 +1,4 @@
-import type { CaisseListItem } from "@/types/api/caisse"
+import type { CaisseListFilters, CaisseListItem } from "@/types/api/caisse"
 import type { TeamDirectoryPage } from "@/types/api/equipe"
 import type { CaisseFilterCriteria } from "@/utils/filter-caisses"
 import { mountSuspended } from "@nuxt/test-utils/runtime"
@@ -11,9 +11,12 @@ function makeCaisse(overrides: Partial<CaisseListItem> = {}): CaisseListItem {
   return {
     id: "caisse-1",
     porteurId: "membre-1",
+    porteurNom: null,
     journee: "2026-09-08T00:00:00.000Z",
     statut: "ouverte",
+    lotCaisseId: null,
     montantAttendu: 10_000,
+    montantDeclare: null,
     montantCompte: null,
     ecart: null,
     compteePar: null,
@@ -69,8 +72,26 @@ function seedRoster() {
   useNuxtApp().$queryClient.setQueryData(apiQueryKeys.team.list({ taille: 200 }), { pages: [ROSTER], pageParams: [1] })
 }
 
-function seedCaisses(caisses: CaisseListItem[]) {
-  useNuxtApp().$queryClient.setQueryData(apiQueryKeys.caisse.list(), caisses)
+function listFilters(criteria: CaisseFilterCriteria): CaisseListFilters {
+  return {
+    page: 1,
+    parPage: 50,
+    ...(criteria.statusFilter ? { statut: criteria.statusFilter } : {}),
+    ...(criteria.selectedPorteurId ? { porteurId: criteria.selectedPorteurId } : {}),
+    ...(criteria.searchTerm.trim() ? { recherche: criteria.searchTerm.trim() } : {}),
+  }
+}
+
+function seedCaisses(caisses: CaisseListItem[], criteria = DEFAULT_CRITERIA, total = caisses.length) {
+  const filters = listFilters(criteria)
+  useNuxtApp().$queryClient.setQueryData(apiQueryKeys.caisse.list(filters), {
+    elements: caisses,
+    pagination: { page: filters.page, parPage: filters.parPage, total },
+  })
+}
+
+function seedEncours() {
+  useNuxtApp().$queryClient.setQueryData(apiQueryKeys.caisse.encours, [])
 }
 
 describe("caisse list panel", () => {
@@ -78,6 +99,7 @@ describe("caisse list panel", () => {
 
   it("renders resolved porteur names for the needs-attention default, and emits the selected id", async () => {
     seedRoster()
+    seedEncours()
     seedCaisses([
       makeCaisse({ id: "c1", porteurId: "membre-1", statut: "ouverte" }),
       makeCaisse({ id: "c2", porteurId: "membre-2", statut: "validee" }),
@@ -96,13 +118,18 @@ describe("caisse list panel", () => {
 
   it("filters by the given criteria, across every status", async () => {
     seedRoster()
-    seedCaisses([
-      makeCaisse({ id: "c1", porteurId: "membre-1", statut: "validee" }),
-      makeCaisse({ id: "c2", porteurId: "membre-2", statut: "litige" }),
-    ])
+    seedEncours()
+    const criteria = { searchTerm: "paul", statusFilter: undefined, selectedPorteurId: null }
+    seedCaisses(
+      [
+        makeCaisse({ id: "c1", porteurId: "membre-1", statut: "validee" }),
+        makeCaisse({ id: "c2", porteurId: "membre-2", statut: "litige" }),
+      ],
+      criteria,
+    )
 
     const wrapper = await mountSuspended(CaisseListPanel, {
-      props: { criteria: { searchTerm: "paul", statusFilter: undefined, selectedPorteurId: null } },
+      props: { criteria },
     })
     await flushPromises()
 
@@ -113,10 +140,15 @@ describe("caisse list panel", () => {
 
   it("filters to one porteur when the criteria's selectedPorteurId is set", async () => {
     seedRoster()
-    seedCaisses([makeCaisse({ id: "c1", porteurId: "membre-1" }), makeCaisse({ id: "c2", porteurId: "membre-2" })])
+    seedEncours()
+    const criteria = { searchTerm: "", statusFilter: undefined, selectedPorteurId: "membre-2" }
+    seedCaisses(
+      [makeCaisse({ id: "c1", porteurId: "membre-1" }), makeCaisse({ id: "c2", porteurId: "membre-2" })],
+      criteria,
+    )
 
     const wrapper = await mountSuspended(CaisseListPanel, {
-      props: { criteria: { searchTerm: "", statusFilter: undefined, selectedPorteurId: "membre-2" } },
+      props: { criteria },
     })
     await flushPromises()
 
@@ -127,6 +159,7 @@ describe("caisse list panel", () => {
 
   it("shows an empty notice when nothing matches", async () => {
     seedRoster()
+    seedEncours()
     seedCaisses([])
 
     const wrapper = await mountSuspended(CaisseListPanel, { props: { criteria: DEFAULT_CRITERIA } })
@@ -134,6 +167,44 @@ describe("caisse list panel", () => {
 
     expect(wrapper.find("[data-testid='caisse-list-empty']").exists()).toBe(true)
 
+    wrapper.unmount()
+  })
+
+  it("shows a courier name and counted cash from the backend outstanding summary", async () => {
+    seedRoster()
+    seedCaisses([makeCaisse({ id: "c1", porteurId: "agent-1", porteurNom: "Livreur Awa" })])
+    useNuxtApp().$queryClient.setQueryData(apiQueryKeys.caisse.encours, [
+      {
+        porteurId: "agent-1",
+        porteurNom: "Livreur Awa",
+        montantEnCoursFcfa: 7_500,
+        nombreCaisses: 1,
+      },
+    ])
+
+    const wrapper = await mountSuspended(CaisseListPanel, { props: { criteria: DEFAULT_CRITERIA } })
+    await flushPromises()
+
+    expect(wrapper.get("[data-testid='caisse-list-item-porteur']").text()).toBe("Livreur Awa")
+    expect(wrapper.get("[data-testid='caisse-outstanding-summary']").text()).toContain("7,500")
+
+    wrapper.unmount()
+  })
+
+  it("emits the next page when the paginated result has more caisses", async () => {
+    seedRoster()
+    seedEncours()
+    seedCaisses(
+      Array.from({ length: 50 }, (_, index) => makeCaisse({ id: `caisse-${index}`, statut: "ouverte" })),
+      DEFAULT_CRITERIA,
+      77,
+    )
+
+    const wrapper = await mountSuspended(CaisseListPanel, { props: { criteria: DEFAULT_CRITERIA } })
+    await flushPromises()
+    await wrapper.get("[data-testid='caisse-page-next']").trigger("click")
+
+    expect(wrapper.emitted("pageChange")).toEqual([[2]])
     wrapper.unmount()
   })
 })

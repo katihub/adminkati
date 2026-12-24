@@ -54,7 +54,9 @@ export const apiQueryKeys = {
   },
   caisse: {
     all: caisse,
-    list: (status?: string) => [...caisse, "liste", ...(status ? [status] : [])] as const,
+    list: (params: QueryParams = {}) => [...caisse, "liste", params] as const,
+    lots: (params: QueryParams = {}) => [...caisse, "lots", params] as const,
+    lot: (id: string | null | undefined) => [...caisse, "lots", id] as const,
     encours: [...caisse, "encours"] as const,
     detail: (id: string) => [...caisse, id] as const,
     transactions: (params: QueryParams = {}) => [...caisse, "transactions", params] as const,

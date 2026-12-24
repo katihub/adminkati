@@ -20,9 +20,9 @@ export function useCaisseEncoursEntries() {
     (data.value ?? [])
       .map(row => ({
         porteurId: row.porteurId,
-        name: resolveMemberName(row.porteurId, members.value) ?? t("caisse.common.unknownMember"),
-        amount: row._sum.montantAttendu ?? 0,
-        count: row._count._all,
+        name: row.porteurNom ?? resolveMemberName(row.porteurId, members.value) ?? t("caisse.common.unknownMember"),
+        amount: row.montantEnCoursFcfa,
+        count: row.nombreCaisses,
       }))
       .sort((a, b) => b.amount - a.amount),
   )

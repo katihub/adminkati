@@ -4,7 +4,7 @@ import { apiQueryKeys } from "@/utils/api-query-keys"
 
 /** Fixed-price local delivery modes. Agency routes use their own percentage grid. */
 export type DeliveryMode = "katihub" | "vendeur"
-export type ProductDeliveryClassification = "leger" | "lourd" | "volumineux"
+export type ProductDeliveryClassification = "leger" | "lourd" | "volumineux" | "sensible"
 export type DeliveryRateNature = "fixe" | "pourcentage"
 export const DELIVERY_RATE_NATURE = {
   fixe: "fixe",

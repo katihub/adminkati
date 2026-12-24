@@ -1,6 +1,6 @@
 <!-- fallow-ignore-file complexity -- one declarative route-fee screen with list, form and delete confirmation states -->
 <script setup lang="ts">
-import type { AgencyRouteFee } from "@/types/api/agency-route-fees"
+import type { AgencyRouteFee, ProductDeliveryClassification } from "@/types/api/agency-route-fees"
 import { computed, reactive, ref } from "vue"
 import {
   AlertDialog,
@@ -37,10 +37,17 @@ const run = useToastAction()
 const creating = ref(false)
 const editing = ref<AgencyRouteFee | null>(null)
 const deleting = ref<AgencyRouteFee | null>(null)
-const form = reactive({ villeDepartId: "", villeArriveeId: "", taux: "", minimum: "0" })
+const form = reactive({
+  villeDepartId: "",
+  villeArriveeId: "",
+  classification: "leger" as ProductDeliveryClassification,
+  taux: "",
+  minimum: "0",
+})
 const formOpen = computed(() => creating.value || Boolean(editing.value))
 const pending = computed(() => Object.values(mutations).some(mutation => mutation.isPending.value))
 const activeCities = computed(() => (localities.data.value ?? []).filter(city => city.active))
+const CLASSIFICATIONS: ProductDeliveryClassification[] = ["leger", "lourd", "volumineux", "sensible"]
 const tauxBps = computed(() => Math.round(Number(form.taux) * 100))
 const minimumFcfa = computed(() => Number(form.minimum))
 const formInvalid = computed(
@@ -48,6 +55,7 @@ const formInvalid = computed(
     !activeCities.value.some(city => city.id === form.villeDepartId) ||
     !activeCities.value.some(city => city.id === form.villeArriveeId) ||
     form.villeDepartId === form.villeArriveeId ||
+    !CLASSIFICATIONS.includes(form.classification) ||
     String(form.taux).trim() === "" ||
     !Number.isInteger(tauxBps.value) ||
     tauxBps.value < 0 ||
@@ -61,7 +69,7 @@ const percent = computed(() => new Intl.NumberFormat(locale.value, { maximumFrac
 const fcfa = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 0 }))
 
 function openCreate() {
-  Object.assign(form, { villeDepartId: "", villeArriveeId: "", taux: "", minimum: "0" })
+  Object.assign(form, { villeDepartId: "", villeArriveeId: "", classification: "leger", taux: "", minimum: "0" })
   editing.value = null
   creating.value = true
 }
@@ -70,6 +78,7 @@ function openEdit(route: AgencyRouteFee) {
   Object.assign(form, {
     villeDepartId: route.villeDepartId,
     villeArriveeId: route.villeArriveeId,
+    classification: route.classification,
     taux: String(route.tauxBps / 100),
     minimum: String(route.minimumFcfa),
   })
@@ -80,6 +89,13 @@ function openEdit(route: AgencyRouteFee) {
 function closeForm() {
   creating.value = false
   editing.value = null
+}
+
+function classificationLabel(classification: ProductDeliveryClassification) {
+  if (classification === "leger") return t("classification.leger")
+  if (classification === "lourd") return t("classification.lourd")
+  if (classification === "volumineux") return t("classification.volumineux")
+  return t("classification.sensible")
 }
 
 async function submit() {
@@ -99,6 +115,7 @@ async function submit() {
           mutations.create.mutateAsync({
             villeDepartId: form.villeDepartId,
             villeArriveeId: form.villeArriveeId,
+            classification: form.classification,
             tauxBps: tauxBps.value,
             minimumFcfa: minimumFcfa.value,
           }),
@@ -161,6 +178,7 @@ async function confirmDelete() {
             <div class="flex min-w-0 flex-col gap-1">
               <div class="flex flex-wrap items-center gap-2">
                 <h3 class="font-heading font-semibold">{{ route.villeDepart }} → {{ route.villeArrivee }}</h3>
+                <Badge>{{ classificationLabel(route.classification) }}</Badge>
                 <Badge v-if="!route.actif" variant="outline">{{ t("inactive") }}</Badge>
               </div>
               <p class="text-sm text-muted-foreground">
@@ -210,6 +228,20 @@ async function confirmDelete() {
               <NativeSelectOption v-for="city in activeCities" :key="city.id" :value="city.id">{{
                 city.nom
               }}</NativeSelectOption>
+            </NativeSelect>
+          </div>
+          <div class="flex flex-col gap-2">
+            <Label for="agency-route-classification">{{ t("classification.label") }}</Label>
+            <NativeSelect
+              id="agency-route-classification"
+              v-model="form.classification"
+              data-testid="agency-route-classification"
+              :disabled="Boolean(editing)"
+            >
+              <NativeSelectOption value="leger">{{ t("classification.leger") }}</NativeSelectOption>
+              <NativeSelectOption value="lourd">{{ t("classification.lourd") }}</NativeSelectOption>
+              <NativeSelectOption value="volumineux">{{ t("classification.volumineux") }}</NativeSelectOption>
+              <NativeSelectOption value="sensible">{{ t("classification.sensible") }}</NativeSelectOption>
             </NativeSelect>
           </div>
           <div class="flex flex-col gap-2">
@@ -289,7 +321,7 @@ async function confirmDelete() {
 <i18n lang="json">
 {
   "en": {
-    "help": "Configure the percentage and minimum fee for each directed travel-agency route.",
+    "help": "Configure a separate percentage and minimum fee for each product type on every directed travel-agency route.",
     "paymentRule": "The shop city is the departure; the customer explicitly chooses the arrival. Full payment remains required.",
     "create": "New route",
     "empty": "No agency route is configured.",
@@ -300,11 +332,18 @@ async function confirmDelete() {
     "delete": "Delete",
     "createTitle": "New agency route",
     "editTitle": "Edit agency route",
-    "formHelp": "The fee is the greater of the percentage of products and the route minimum.",
+    "formHelp": "For each product type, the fee is the greater of its percentage of products and its route minimum. Mixed types are added together.",
     "departure": "Departure city",
     "arrival": "Arrival city",
     "chooseCity": "Choose a city…",
     "rate": "Percentage (%)",
+    "classification": {
+      "label": "Product type",
+      "leger": "Light",
+      "lourd": "Heavy",
+      "volumineux": "Bulky",
+      "sensible": "Sensitive"
+    },
     "minimum": "Minimum fee (FCFA)",
     "minimumSummary": "minimum {amount} FCFA",
     "differentCities": "Departure and arrival must be different.",
@@ -319,7 +358,7 @@ async function confirmDelete() {
     "deleteHelp": "Past orders keep their frozen rate. A referenced route must be deactivated instead."
   },
   "fr": {
-    "help": "Paramétrez le pourcentage et le montant minimum pour chaque trajet directionnel d’expédition en agence.",
+    "help": "Paramétrez un pourcentage et un minimum propres à chaque type de produit pour chaque trajet directionnel d’expédition en agence.",
     "paymentRule": "La ville de la boutique est le départ ; le client choisit explicitement l’arrivée. Le paiement complet reste obligatoire.",
     "create": "Nouveau trajet",
     "empty": "Aucun trajet agence n’est paramétré.",
@@ -330,11 +369,18 @@ async function confirmDelete() {
     "delete": "Supprimer",
     "createTitle": "Nouveau trajet agence",
     "editTitle": "Modifier le trajet agence",
-    "formHelp": "Les frais correspondent au montant le plus élevé entre le pourcentage des produits et le minimum du trajet.",
+    "formHelp": "Pour chaque type de produit, les frais correspondent au plus élevé entre son pourcentage des produits et le minimum du trajet. En cas de types mélangés, les montants s’additionnent.",
     "departure": "Ville de départ",
     "arrival": "Ville d’arrivée",
     "chooseCity": "Choisissez une ville…",
     "rate": "Pourcentage (%)",
+    "classification": {
+      "label": "Type de produit",
+      "leger": "Léger",
+      "lourd": "Lourd",
+      "volumineux": "Volumineux",
+      "sensible": "Sensible"
+    },
     "minimum": "Montant minimum (FCFA)",
     "minimumSummary": "minimum {amount} FCFA",
     "differentCities": "Le départ et l’arrivée doivent être différents.",

@@ -43,6 +43,8 @@ export interface SellerFinanceOverview {
     retraitsEffectuesFcfa: number
     soldeCommandesFcfa: number
     demandesEnAttente: number
+    reversementsAInitier: number
+    reversementsEnCours: number
     rapprochementsRequis: number
   }
   boutiques: Array<{
@@ -54,6 +56,8 @@ export interface SellerFinanceOverview {
     retraitsEffectuesFcfa: number
     soldeCommandesFcfa: number
     demandesEnAttente: number
+    reversementsAInitier: number
+    reversementsEnCours: number
     rapprochementsRequis: number
   }>
 }

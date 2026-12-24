@@ -185,6 +185,7 @@ export type SellerPayoutStatus =
 
 export interface SellerPayout {
   id: string
+  referenceInterne: string
   transId: string | null
   statut: SellerPayoutStatus
   montantFcfa: number

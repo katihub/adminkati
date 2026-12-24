@@ -660,14 +660,19 @@
       "delivery": {
         "leger": "Produit léger",
         "lourd": "Produit lourd",
-        "volumineux": "Produit volumineux"
+        "volumineux": "Produit volumineux",
+        "sensible": "Produit sensible"
       }
     },
     "deliveryFees": {
-      "help": "Configurez un prix fixe Kati Express et boutique pour chaque quartier. Le client voit le prix dès qu’il choisit son quartier. Le retrait en boutique reste gratuit.",
+      "help": "Configurez un tarif Kati Express et boutique pour chaque quartier et pour les produits légers, lourds, volumineux ou sensibles. Les tarifs présents et manquants sont indiqués ci-dessous. Le retrait en boutique reste gratuit.",
       "agencyRule": "Les pourcentages d’expédition en agence se configurent dans l’interface Tarifs agence par trajet.",
       "create": "Nouveau tarif",
-      "addMode": "Autre mode",
+      "addMode": "Ajouter un tarif",
+      "ratesByClassification": "Tarifs par type de produit",
+      "configuredRates": "Tarifs configurés et actions",
+      "notConfigured": "Non configuré",
+      "configure": "Configurer",
       "empty": "Aucun quartier configuré. Ajoutez d’abord une ville et ses quartiers dans Localités.",
       "noTariff": "Aucun tarif configuré pour ce quartier.",
       "modeKatihub": "Kati Express",
@@ -688,7 +693,8 @@
         "label": "Classification du produit",
         "leger": "Produit léger",
         "lourd": "Produit lourd",
-        "volumineux": "Produit volumineux"
+        "volumineux": "Produit volumineux",
+        "sensible": "Produit sensible"
       },
       "nature": "Type de calcul",
       "fixed": "Prix fixe",

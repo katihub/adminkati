@@ -1,10 +1,12 @@
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime"
 import { flushPromises } from "@vue/test-utils"
 import { readBody } from "h3"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
 import PaymentDialog from "@/components/orders/PaymentDialog.vue"
 
 describe("orders payment dialog", () => {
+  afterEach(() => useNuxtApp().$queryClient.clear())
+
   it("only offers collection to a cashier role with a positive balance", async () => {
     const preparationWrapper = await mountSuspended(PaymentDialog, {
       props: { reference: "NT-000042", remaining: 125_000, roles: ["preparation"], status: "prete_au_retrait" },
@@ -46,10 +48,23 @@ describe("orders payment dialog", () => {
         return { resteAPayer: 75_000, statutPaiement: "en_attente", caisseId: "caisse-1" }
       },
     })
+    const pointsCleanup = registerEndpoint("/api/v1/vitrine/administration/points-vente", {
+      method: "GET",
+      handler: () => [{ cle: "akwa", libelle: "Akwa", active: true }],
+    })
+    useNuxtApp().$queryClient.setQueryData(["v1", "moi"], {
+      userId: "u1",
+      membreId: "m1",
+      nom: "Awa",
+      courriel: "awa@example.com",
+      roles: ["comptoir"],
+      comptoirs: ["akwa"],
+    })
     const wrapper = await mountSuspended(PaymentDialog, {
       props: {
         reference: "NT-000042",
         remaining: 125_000,
+        orderComptoir: "akwa",
         roles: ["comptoir"],
         status: "prete_au_retrait",
         open: true,
@@ -72,9 +87,16 @@ describe("orders payment dialog", () => {
     confirmButton.click()
     await flushPromises()
 
-    expect(observedBody).toEqual({ montant: 50_000, moyen: "especes", lieu: "comptoir", note: "Cash received" })
+    expect(observedBody).toEqual({
+      montant: 50_000,
+      moyen: "especes",
+      lieu: "comptoir",
+      comptoir: "akwa",
+      note: "Cash received",
+    })
 
     cleanup()
+    pointsCleanup()
     wrapper.unmount()
   })
 })

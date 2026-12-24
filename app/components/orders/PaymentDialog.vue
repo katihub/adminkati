@@ -16,20 +16,25 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { useCachedSession } from "@/composables/useCachedSession"
 import { useOrderMutations } from "@/composables/useOrderMutations"
+import { useComptoirs } from "@/composables/usePointsVente"
 import { isAdministration } from "@/utils/administration"
 import { apiErrorText } from "@/utils/api-error"
+import { moneyPerimetre, selectableComptoirs } from "@/utils/comptoirs"
 import { ORDER_PAYMENT_ACTION_SEVERITY } from "@/utils/order-transition-actions"
 
 const {
   reference,
   remaining,
+  orderComptoir = null,
   roles,
   status,
   inPerimetre = true,
 } = defineProps<{
   reference: string
   remaining?: number | null
+  orderComptoir?: string | null
   roles: readonly Role[]
   status: StatutCommande
   /**
@@ -46,15 +51,23 @@ const emit = defineEmits<{
 
 const open = defineModel<boolean>("open", { default: false })
 const { t } = useI18n()
+const session = useCachedSession()
+const { comptoirs, error: comptoirsError } = useComptoirs()
 const amount = ref(remaining && remaining > 0 ? String(remaining) : "")
 const moyen = ref<MoyenEncaissement>("especes")
 const lieu = ref<LieuEncaissement>("comptoir")
+const comptoirCollecte = ref(orderComptoir ?? "")
 const note = ref("")
 const submitError = ref("")
 const mutation = useOrderMutations()
 const isPending = computed(() => mutation.collectPayment.isPending.value)
 const canCollect = computed(
   () => (isAdministration(roles) || roles.includes("comptoir")) && inPerimetre && (remaining ?? 0) > 0,
+)
+const comptoirsDisponibles = computed(() => selectableComptoirs(comptoirs.value, moneyPerimetre(session.value)))
+const comptoirCollecteValide = computed(
+  () =>
+    lieu.value !== "comptoir" || comptoirsDisponibles.value.some(comptoir => comptoir.cle === comptoirCollecte.value),
 )
 const isPrimary = computed(() => ORDER_PAYMENT_ACTION_SEVERITY[status] === "primary")
 const amountText = computed(() => String(amount.value ?? ""))
@@ -64,7 +77,9 @@ const isAmountValid = computed(
 )
 const noteValue = computed(() => note.value.trim())
 const isNoteValid = computed(() => noteValue.value.length === 0 || noteValue.value.length >= 2)
-const canSubmit = computed(() => canCollect.value && isAmountValid.value && isNoteValid.value)
+const canSubmit = computed(
+  () => canCollect.value && isAmountValid.value && isNoteValid.value && comptoirCollecteValide.value,
+)
 const showAmountError = computed(() => amountText.value.trim().length > 0 && !isAmountValid.value)
 const showNoteError = computed(() => noteValue.value.length === 1)
 
@@ -73,8 +88,19 @@ watch(open, value => {
     amount.value = remaining && remaining > 0 ? String(remaining) : ""
     moyen.value = "especes"
     lieu.value = "comptoir"
+    comptoirCollecte.value =
+      comptoirsDisponibles.value.find(comptoir => comptoir.cle === orderComptoir)?.cle ??
+      comptoirsDisponibles.value[0]?.cle ??
+      ""
     note.value = ""
     submitError.value = ""
+  }
+})
+
+watch(comptoirsDisponibles, disponibles => {
+  if (open.value && !disponibles.some(comptoir => comptoir.cle === comptoirCollecte.value)) {
+    comptoirCollecte.value =
+      disponibles.find(comptoir => comptoir.cle === orderComptoir)?.cle ?? disponibles[0]?.cle ?? ""
   }
 })
 
@@ -87,6 +113,7 @@ function onConfirm() {
     moyen: moyen.value,
     lieu: lieu.value,
   }
+  if (lieu.value === "comptoir") input.comptoir = comptoirCollecte.value
   if (noteValue.value) input.note = noteValue.value
 
   mutation.collectPayment.mutate(
@@ -181,6 +208,34 @@ function onConfirm() {
               </SelectGroup>
             </SelectContent>
           </Select>
+        </div>
+
+        <div v-if="lieu === 'comptoir'" class="space-y-2">
+          <Label for="orders-payment-dialog-counter">{{ t("orders.actions.paymentDialog.counter") }}</Label>
+          <Select v-model="comptoirCollecte" :disabled="isPending || comptoirsDisponibles.length === 0">
+            <SelectTrigger
+              id="orders-payment-dialog-counter"
+              data-testid="orders-payment-dialog-counter"
+              class="w-full"
+            >
+              <SelectValue :placeholder="t('orders.actions.paymentDialog.counterPlaceholder')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem v-for="comptoir in comptoirsDisponibles" :key="comptoir.cle" :value="comptoir.cle">
+                  {{ comptoir.libelle }}
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <p
+            v-if="comptoirsError || !comptoirsDisponibles.length"
+            role="alert"
+            class="text-xs text-destructive"
+            data-testid="orders-payment-dialog-counter-error"
+          >
+            {{ t("orders.actions.paymentDialog.counterUnavailable") }}
+          </p>
         </div>
       </div>
 

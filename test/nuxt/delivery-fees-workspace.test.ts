@@ -152,6 +152,27 @@ describe("delivery fees workspace", () => {
     wrapper.unmount()
   })
 
+  it("shows all four product classifications and opens the selected missing tariff", async () => {
+    api([])
+    const wrapper = await mountSuspended(DeliveryFeesWorkspace, { attachTo: document.body })
+    await flushPromises()
+
+    const district = wrapper.get("[data-testid='delivery-district-Akwa']")
+    expect(district.get("[data-testid='delivery-fee-slot-q-akwa-katihub-leger']").text()).toContain("2,000")
+    expect(district.get("[data-testid='delivery-fee-slot-q-akwa-katihub-lourd']").text()).toContain("Not configured")
+    expect(district.get("[data-testid='delivery-fee-slot-q-akwa-vendeur-volumineux']").text()).toContain(
+      "Not configured",
+    )
+    expect(district.get("[data-testid='delivery-fee-slot-q-akwa-katihub-sensible']").text()).toContain("Not configured")
+
+    await district.get("[data-testid='delivery-fee-slot-q-akwa-katihub-sensible'] button").trigger("click")
+    await flushPromises()
+    expect((byTestId("delivery-fee-mode") as HTMLSelectElement).value).toBe("katihub")
+    expect((byTestId("delivery-fee-classification") as HTMLSelectElement).value).toBe("sensible")
+    expect((byTestId("delivery-fee-district") as HTMLSelectElement).value).toBe("q-akwa")
+    wrapper.unmount()
+  })
+
   it("creates a percentage tariff for heavy products", async () => {
     const commands: Command[] = []
     api(commands)

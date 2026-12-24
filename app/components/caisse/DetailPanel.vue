@@ -19,7 +19,13 @@ const session = useCachedSession()
 const closesTills = computed(
   () => canMoveMoney(session.value?.roles) || Boolean(session.value?.roles.includes("comptoir")),
 )
-const showCount = computed(() => closesTills.value && (caisse.statut === "ouverte" || caisse.statut === "litige"))
+const showCount = computed(
+  () =>
+    closesTills.value &&
+    (caisse.statut === "ouverte" ||
+      caisse.statut === "declaree" ||
+      (caisse.statut === "litige" && caisse.ecarts.length === 0)),
+)
 const canCount = computed(() => (session.value ? canCountCaisse(caisse, session.value.membreId) : false))
 const countReason = computed(() => (session.value ? countDisabledReason(caisse, session.value.membreId) : null))
 
@@ -36,7 +42,9 @@ function memberName(id: string | null): string | null {
   return resolveMemberName(id, members.value) ?? t("caisse.common.unknownMember")
 }
 
-const porteurName = computed(() => memberName(caisse.porteurId) ?? t("caisse.common.unknownMember"))
+const porteurName = computed(
+  () => caisse.porteurNom ?? memberName(caisse.porteurId) ?? t("caisse.common.unknownMember"),
+)
 const counterName = computed(() => memberName(caisse.compteePar))
 const validatorName = computed(() => memberName(caisse.valideePar))
 

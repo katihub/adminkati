@@ -12,6 +12,9 @@ const { caisse, counterName, validatorName } = defineProps<{
 
 const { locale, t } = useI18n()
 const expectedAmount = computed(() => formatMontant(caisse.montantAttendu, locale.value))
+const declaredAmount = computed(() =>
+  caisse.montantDeclare === null ? null : formatMontant(caisse.montantDeclare, locale.value),
+)
 const countedAmount = computed(() =>
   caisse.montantCompte === null ? null : formatMontant(caisse.montantCompte, locale.value),
 )
@@ -31,6 +34,14 @@ const gap = computed(() => (caisse.ecart === null ? null : formatMontant(caisse.
         </dt>
         <dd data-testid="caisse-detail-expected" class="font-medium text-foreground" :title="expectedAmount.exact">
           {{ expectedAmount.affiche }}
+        </dd>
+      </div>
+      <div v-if="declaredAmount" class="flex items-center justify-between gap-3">
+        <dt class="text-foreground">
+          {{ t("caisse.detail.declared") }}
+        </dt>
+        <dd data-testid="caisse-detail-declared" class="font-medium text-foreground" :title="declaredAmount.exact">
+          {{ declaredAmount.affiche }}
         </dd>
       </div>
       <div class="flex items-center justify-between gap-3">
