@@ -111,6 +111,7 @@
     "tabs": {
       "label": "Espaces caisse",
       "transactions": "Transactions plateforme",
+      "sellerPayouts": "Paiements vendeurs",
       "reconciliation": "Remises de caisse",
       "lots": "Lots de remise"
     },
@@ -183,7 +184,16 @@
       "search": "Rechercher",
       "searchPlaceholder": "Référence, identifiant, client, produit…",
       "shopBalances": "Soldes vendeurs au registre financier",
-      "balanceHelp": "Soldes enregistrés pour chaque boutique, disponibles et gelés. Ce montant n'est pas le solde physique de la caisse.",
+      "balanceHelp": "Sommes dues à chaque boutique au registre vendeur (disponibles et gelées). Ce n'est ni le chiffre d'affaires global ni le montant physique en caisse.",
+      "sellerFlowsTitle": "Flux clients et reversements vendeurs (cumul)",
+      "sellerFlowsHelp": "Pour une commande multi-boutiques, le montant total payé (frais et services compris) est réparti au prorata des produits des sous-commandes ; une transaction liée à une seule boutique lui est attribuée directement. La position nette soustrait les reversements manuels du total client confirmé ; elle n’est pas un solde physique et ne déduit pas les remboursements ni les autres sorties.",
+      "allTimeConfirmed": "Paiements clients confirmés, cumul",
+      "allTimeManualPayouts": "Reversements vendeurs manuels, cumul",
+      "trackedNetFlows": "Net des deux flux suivis",
+      "unallocatedPayments": "Montant client confirmé non attribué à une boutique : {amount}.",
+      "shopGrossPayments": "Paiements clients attribués",
+      "shopManualPayouts": "Reversements manuels",
+      "shopNetTracked": "Net de ces flux",
       "cashByCounter": "Espèces encaissées par comptoir",
       "cashByCounterHelp": "Encaissements en espèces reçus au comptoir pendant la période, indépendamment des autres filtres. C’est l’origine de la collecte, pas le montant qui s’y trouve encore.",
       "counterCashCount": "Encaissements : {count}",
@@ -247,7 +257,8 @@
         "credit": "Crédit",
         "debit": "Débit"
       },
-      "confirmedTotal": "Encaissements confirmés sur la période",
+      "confirmedTotal": "Paiements clients confirmés (brut) sur la période",
+      "confirmedTotalHelp": "Total des paiements confirmés selon la période et les filtres actifs, avant déduction des remboursements. Les paiements en attente ou en échec sont exclus.",
       "export": "Exporter CSV",
       "exporting": "Préparation du CSV…",
       "exportReady": "Export CSV téléchargé.",
@@ -306,6 +317,25 @@
         "products": "Produits",
         "refunds": "Remboursements comptabilisés"
       }
+    },
+    "sellerPayouts": {
+      "title": "Historique des paiements vendeurs manuels",
+      "help": "Vue en lecture seule des reversements manuels enregistrés comme effectués, avec leur montant, moyen, boutique et référence. Le registre vendeur garde ses écritures comptables ; cette liste ne précise pas quelle caisse physique a fourni les espèces.",
+      "method": "Moyen de reversement",
+      "allMethods": "Tous les moyens",
+      "from": "Du",
+      "to": "Au",
+      "search": "Rechercher",
+      "searchPlaceholder": "Boutique, référence ou motif…",
+      "filteredTotal": "Montant reversé sur la période filtrée",
+      "count": "Reversements : {count}",
+      "empty": "Aucun paiement vendeur manuel ne correspond à ces filtres.",
+      "date": "Date du paiement",
+      "shop": "Boutique",
+      "reference": "Référence",
+      "reason": "Motif",
+      "amount": "Montant",
+      "page": "Page {page} sur {pages} · {total} reversement(s)"
     }
   }
 }

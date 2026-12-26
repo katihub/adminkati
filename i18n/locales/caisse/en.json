@@ -111,6 +111,7 @@
     "tabs": {
       "label": "Cash workspaces",
       "transactions": "Platform transactions",
+      "sellerPayouts": "Seller payouts",
       "reconciliation": "Cash remittances",
       "lots": "Remittance lots"
     },
@@ -183,7 +184,16 @@
       "search": "Search",
       "searchPlaceholder": "Reference, ID, customer, product…",
       "shopBalances": "Seller balances in the financial ledger",
-      "balanceHelp": "Recorded balances for each shop, including available and held amounts. This is not the physical cash-drawer balance.",
+      "balanceHelp": "Amounts owed to each shop in the seller ledger, including available and held funds. This is neither total revenue nor physical cash in the drawer.",
+      "sellerFlowsTitle": "Customer payments and seller payouts (all time)",
+      "sellerFlowsHelp": "For multi-shop orders, the total payment (including fees and services) is split in proportion to sub-order product totals; a payment directly linked to one shop is assigned to that shop. Tracked net subtracts manual seller payouts from confirmed customer payments; it is not a physical cash balance and excludes refunds and other outflows.",
+      "allTimeConfirmed": "Confirmed customer payments, all time",
+      "allTimeManualPayouts": "Manual seller payouts, all time",
+      "trackedNetFlows": "Net of the two tracked flows",
+      "unallocatedPayments": "Confirmed customer amount not allocated to a shop: {amount}.",
+      "shopGrossPayments": "Customer payments allocated",
+      "shopManualPayouts": "Manual payouts",
+      "shopNetTracked": "Net of these flows",
       "cashByCounter": "Cash collected by counter",
       "cashByCounterHelp": "Cash payments received at the counter during the selected period, independently of the other filters. This is the collection origin, not the amount still physically held there.",
       "counterCashCount": "Collections: {count}",
@@ -247,7 +257,8 @@
         "credit": "Credit",
         "debit": "Debit"
       },
-      "confirmedTotal": "Confirmed collections in period",
+      "confirmedTotal": "Confirmed gross customer payments in period",
+      "confirmedTotalHelp": "Total confirmed payments for the selected dates and active filters, before refunds are deducted. Pending and failed payments are excluded.",
       "export": "Export CSV",
       "exporting": "Preparing CSV…",
       "exportReady": "CSV export downloaded.",
@@ -306,6 +317,25 @@
         "products": "Products",
         "refunds": "Refunds recorded"
       }
+    },
+    "sellerPayouts": {
+      "title": "Manual seller payout history",
+      "help": "Read-only history of manual payouts recorded as completed, including amount, method, shop and reference. Seller accounting entries remain in the financial ledger; this list does not identify which physical cash drawer supplied cash payouts.",
+      "method": "Payout method",
+      "allMethods": "All methods",
+      "from": "From",
+      "to": "To",
+      "search": "Search",
+      "searchPlaceholder": "Shop, reference or reason…",
+      "filteredTotal": "Payout amount for filtered period",
+      "count": "Payouts: {count}",
+      "empty": "No manual seller payout matches these filters.",
+      "date": "Payment date",
+      "shop": "Shop",
+      "reference": "Reference",
+      "reason": "Reason",
+      "amount": "Amount",
+      "page": "Page {page} of {pages} · {total} payout(s)"
     }
   }
 }

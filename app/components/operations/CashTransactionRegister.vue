@@ -279,16 +279,64 @@ function ledgerMovementAmount(sens: string, montant: number) {
         <Button type="submit" size="sm" variant="outline">{{ t("caisse.transactions.search") }}</Button>
       </form>
 
-      <div
-        v-if="query.data.value"
-        class="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border bg-background p-3"
-      >
-        <div>
-          <h3 class="text-sm font-semibold">{{ t("caisse.transactions.reconciliationBalance") }}</h3>
-          <p class="mt-1 text-xs text-muted-foreground">{{ t("caisse.transactions.reconciliationHelp") }}</p>
-        </div>
-        <strong class="text-sm">{{ amountFormatter(query.data.value.fondsArapprocherFcfa) }}</strong>
+      <div v-if="query.data.value" class="mt-4 grid gap-3 md:grid-cols-2">
+        <section
+          class="rounded-lg border border-primary/30 bg-primary/5 p-4"
+          data-testid="confirmed-collections-summary"
+        >
+          <h3 class="text-sm font-semibold">{{ t("caisse.transactions.confirmedTotal") }}</h3>
+          <p class="mt-1 text-xs text-muted-foreground">{{ t("caisse.transactions.confirmedTotalHelp") }}</p>
+          <strong class="mt-2 block text-2xl font-bold text-primary">
+            {{ amountFormatter(query.data.value.montantsConfirmes) }}
+          </strong>
+        </section>
+        <section
+          class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border bg-background p-4"
+          data-testid="reconciliation-balance-summary"
+        >
+          <div>
+            <h3 class="text-sm font-semibold">{{ t("caisse.transactions.reconciliationBalance") }}</h3>
+            <p class="mt-1 text-xs text-muted-foreground">{{ t("caisse.transactions.reconciliationHelp") }}</p>
+          </div>
+          <strong class="text-sm">{{ amountFormatter(query.data.value.fondsArapprocherFcfa) }}</strong>
+        </section>
       </div>
+
+      <section
+        v-if="query.data.value"
+        class="mt-4 rounded-lg border border-border bg-background p-4"
+        data-testid="seller-flows-summary"
+      >
+        <h3 class="text-sm font-semibold">{{ t("caisse.transactions.sellerFlowsTitle") }}</h3>
+        <p class="mt-1 text-xs text-muted-foreground">{{ t("caisse.transactions.sellerFlowsHelp") }}</p>
+        <div class="mt-3 grid gap-3 sm:grid-cols-3">
+          <div>
+            <span class="block text-xs text-muted-foreground">{{ t("caisse.transactions.allTimeConfirmed") }}</span>
+            <strong class="mt-1 block text-lg">{{
+              amountFormatter(query.data.value.paiementsClientsConfirmesTotalFcfa)
+            }}</strong>
+          </div>
+          <div>
+            <span class="block text-xs text-muted-foreground">{{ t("caisse.transactions.allTimeManualPayouts") }}</span>
+            <strong class="mt-1 block text-lg">{{
+              amountFormatter(query.data.value.reversementsManuelsTotalFcfa)
+            }}</strong>
+          </div>
+          <div>
+            <span class="block text-xs text-muted-foreground">{{ t("caisse.transactions.trackedNetFlows") }}</span>
+            <strong class="mt-1 block text-lg">{{
+              amountFormatter(query.data.value.positionNetteFluxSuivisFcfa)
+            }}</strong>
+          </div>
+        </div>
+        <p class="mt-3 text-xs text-muted-foreground">
+          {{
+            t("caisse.transactions.unallocatedPayments", {
+              amount: amountFormatter(query.data.value.paiementsClientsNonAttribuesFcfa),
+            })
+          }}
+        </p>
+      </section>
 
       <div v-if="query.data.value?.boutiques.length" class="mt-4">
         <h3 class="mb-2 text-sm font-semibold">{{ t("caisse.transactions.shopBalances") }}</h3>
@@ -312,6 +360,17 @@ function ledgerMovementAmount(sens: string, montant: number) {
               {{ t("caisse.transactions.available") }} · {{ amountFormatter(shop.soldeDisponibleFcfa) }}
               <span class="mx-1">·</span>
               {{ t("caisse.transactions.held") }} · {{ amountFormatter(shop.soldeGeleFcfa) }}
+            </span>
+            <span class="mt-2 block border-t border-border pt-2 text-xs">
+              {{ t("caisse.transactions.shopGrossPayments") }} ·
+              {{ amountFormatter(shop.paiementsClientsConfirmesFcfa) }}
+            </span>
+            <span class="mt-1 block text-xs text-muted-foreground">
+              {{ t("caisse.transactions.shopManualPayouts") }} · {{ amountFormatter(shop.reversementsManuelsFcfa) }}
+            </span>
+            <span class="mt-1 block text-xs font-medium">
+              {{ t("caisse.transactions.shopNetTracked") }} ·
+              {{ amountFormatter(shop.netApresReversementsManuelsFcfa) }}
             </span>
           </button>
         </div>
@@ -486,10 +545,6 @@ function ledgerMovementAmount(sens: string, montant: number) {
             <span class="ml-1 opacity-80">({{ query.data.value?.compteurs[item] ?? 0 }})</span>
           </button>
         </div>
-        <p class="text-sm font-semibold">
-          {{ t("caisse.transactions.confirmedTotal") }} ·
-          {{ amountFormatter(query.data.value?.montantsConfirmes ?? 0) }}
-        </p>
       </div>
 
       <div v-if="query.isPending.value" class="h-28 animate-pulse rounded-lg bg-muted" />

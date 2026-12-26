@@ -13,6 +13,8 @@ import type {
   CaisseLotsPage,
   CaisseShopLedgerFilters,
   CaisseShopLedgerPage,
+  CaisseSellerPayoutFilters,
+  CaisseSellerPayoutPage,
   CaisseTransactionFilters,
   CaisseTransactionsPage,
   CaisseValidationResult,
@@ -80,6 +82,15 @@ export function useCaisseTransactions(filters: MaybeRefOrGetter<CaisseTransactio
   return useQuery<CaisseTransactionsPage>({
     queryKey: computed(() => apiQueryKeys.caisse.transactions(selected.value)),
     queryFn: () => apiFetch<CaisseTransactionsPage>("/caisses/transactions", { query: selected.value }),
+  })
+}
+
+export function useCaisseSellerPayouts(filters: MaybeRefOrGetter<CaisseSellerPayoutFilters>) {
+  const apiFetch = useApiFetch()
+  const selected = computed(() => toValue(filters))
+  return useQuery<CaisseSellerPayoutPage>({
+    queryKey: computed(() => apiQueryKeys.caisse.sellerPayouts(selected.value)),
+    queryFn: () => apiFetch<CaisseSellerPayoutPage>("/caisses/reversements-vendeurs", { query: selected.value }),
   })
 }
 

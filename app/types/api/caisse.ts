@@ -194,12 +194,20 @@ export interface CaisseTransactionsPage {
   compteurs: Record<CaisseTransactionStatus, number>
   montantsConfirmes: number
   fondsArapprocherFcfa: number
+  paiementsClientsConfirmesTotalFcfa: number
+  paiementsClientsAttribuesFcfa: number
+  paiementsClientsNonAttribuesFcfa: number
+  reversementsManuelsTotalFcfa: number
+  positionNetteFluxSuivisFcfa: number
   boutiques: Array<{
     id: string
     nom: string
     soldeDisponibleFcfa: number
     soldeGeleFcfa: number
     soldeTotalFcfa: number
+    paiementsClientsConfirmesFcfa: number
+    reversementsManuelsFcfa: number
+    netApresReversementsManuelsFcfa: number
   }>
   collectesParComptoir: Array<{
     comptoir: string | null
@@ -208,6 +216,30 @@ export interface CaisseTransactionsPage {
   }>
   moyens: string[]
   fournisseurs: string[]
+}
+
+export interface CaisseSellerPayoutFilters {
+  boutiqueId: string | null
+  moyen: string | null
+  recherche: string | null
+  du: string | null
+  au: string | null
+  page: number
+  parPage: number
+}
+
+export interface CaisseSellerPayoutPage {
+  elements: Array<{
+    id: string
+    reference: string
+    boutique: { id: string; nom: string }
+    montantFcfa: number
+    mode: string
+    motif: string | null
+    reverseLe: string
+  }>
+  pagination: { page: number; parPage: number; total: number }
+  resume: { nombre: number; montantFcfa: number }
 }
 
 export interface CaisseShopLedgerFilters {
