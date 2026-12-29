@@ -144,10 +144,20 @@ async function exportCsv() {
     <p v-else-if="query.isPending.value" class="text-sm text-muted-foreground">{{ t("loading") }}</p>
     <template v-else-if="query.data.value">
       <h3 class="font-heading text-lg font-semibold">{{ query.data.value.boutique.nom }}</h3>
-      <dl class="grid gap-3 sm:grid-cols-3">
+      <dl class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div class="rounded-xl bg-muted p-4">
           <dt class="text-sm text-muted-foreground">{{ t("available") }}</dt>
           <dd class="text-xl font-bold">{{ money.format(query.data.value.soldes.disponibleFcfa) }}</dd>
+        </div>
+        <div class="rounded-xl bg-muted p-4">
+          <dt class="text-sm text-muted-foreground">{{ t("orderHolds") }}</dt>
+          <dd class="text-xl font-bold">
+            {{
+              query.data.value.soldes.geleCommandesFcfa == null
+                ? "—"
+                : money.format(query.data.value.soldes.geleCommandesFcfa)
+            }}
+          </dd>
         </div>
         <div class="rounded-xl bg-muted p-4">
           <dt class="text-sm text-muted-foreground">{{ t("held") }}</dt>
@@ -231,7 +241,8 @@ async function exportCsv() {
   "fr": {
     "loading": "Chargement du compte…",
     "available": "Disponible vendeur",
-    "held": "Fonds gelés",
+    "held": "Retraits en cours",
+    "orderHolds": "Commandes gelées",
     "destinations": "Justificatifs bancaires valides",
     "ledger": "Écritures et commissions",
     "count": "{count} transaction(s) correspondante(s)",
@@ -266,7 +277,8 @@ async function exportCsv() {
   "en": {
     "loading": "Loading account…",
     "available": "Seller available balance",
-    "held": "Held funds",
+    "held": "Pending withdrawals",
+    "orderHolds": "Orders on hold",
     "destinations": "Valid bank documents",
     "ledger": "Ledger and commissions",
     "count": "{count} matching transaction(s)",

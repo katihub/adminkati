@@ -349,7 +349,10 @@ function proofUrl(withdrawalId: string, proofId: string) {
           <Button variant="outline" data-testid="seller-manual-payment-open" @click="openManualPayment">
             <Icon name="ph:money" class="mr-2" />{{ t("sellerPayment") }}
           </Button>
-          <Button :disabled="acquireCommissions.isPending.value" @click="acquireCommissions.mutate(100)"
+          <Button
+            variant="outline"
+            :disabled="acquireCommissions.isPending.value"
+            @click="acquireCommissions.mutate(100)"
             ><Icon name="ph:calculator" class="mr-2" />{{
               acquireCommissions.isPending.value ? t("calculating") : t("acquire")
             }}</Button
@@ -375,16 +378,26 @@ function proofUrl(withdrawalId: string, proofId: string) {
         {{ t("loadingOverview") }}
       </p>
       <section v-else-if="overviewQuery.data.value" class="space-y-4 rounded-xl border border-border bg-card p-4">
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div class="rounded-lg bg-muted p-3" data-testid="seller-finance-available-total">
             <p class="text-xs text-muted-foreground">{{ t("availableTotal") }}</p>
             <strong>{{ money.format(overviewQuery.data.value.totaux.disponibleFcfa) }}</strong>
             <small class="mt-1 block text-muted-foreground">{{ t("availableTotalHelp") }}</small>
           </div>
+          <div class="rounded-lg bg-muted p-3" data-testid="seller-finance-order-total">
+            <p class="text-xs text-muted-foreground">{{ t("orderHolds") }}</p>
+            <strong>{{
+              overviewQuery.data.value.totaux.geleCommandesFcfa == null
+                ? "—"
+                : money.format(overviewQuery.data.value.totaux.geleCommandesFcfa)
+            }}</strong>
+          </div>
           <div class="rounded-lg bg-muted p-3">
             <p class="text-xs text-muted-foreground">{{ t("heldTotal") }}</p>
             <strong>{{ money.format(overviewQuery.data.value.totaux.geleFcfa) }}</strong>
           </div>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div class="rounded-lg bg-muted p-3">
             <p class="text-xs text-muted-foreground">{{ t("pendingRequests") }}</p>
             <strong>{{ overviewQuery.data.value.totaux.demandesEnAttente }}</strong>
@@ -417,7 +430,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
             v-for="shop in overviewQuery.data.value.boutiques"
             :key="shop.id"
             type="button"
-            class="grid gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted/70 md:grid-cols-[minmax(0,1.5fr)_repeat(6,minmax(0,1fr))]"
+            class="grid gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted/70 grid-cols-2 break-words text-sm tabular-nums md:grid-cols-4 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1.25fr))_repeat(4,minmax(0,1fr))]"
             :class="{ 'border-primary bg-primary/5': shopId === shop.id }"
             :data-testid="`seller-finance-shop-${shop.id}`"
             @click="shopId = shop.id"
@@ -429,6 +442,10 @@ function proofUrl(withdrawalId: string, proofId: string) {
             <span
               ><small class="block text-muted-foreground">{{ t("availableTotal") }}</small
               >{{ money.format(shop.soldes.disponibleFcfa) }}</span
+            >
+            <span
+              ><small class="block text-muted-foreground">{{ t("orderHolds") }}</small
+              >{{ shop.soldes.geleCommandesFcfa == null ? "—" : money.format(shop.soldes.geleCommandesFcfa) }}</span
             >
             <span
               ><small class="block text-muted-foreground">{{ t("held") }}</small
@@ -852,10 +869,11 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "shop": "Shop account",
     "allShops": "All shops — select a shop to view its ledger",
     "available": "Accounting balance available",
-    "availableTotalHelp": "Current available amount from the seller accounting ledger; held funds are excluded.",
-    "held": "Held",
+    "availableTotalHelp": "Available amount after deducting reserves.",
+    "held": "Pending withdrawals",
+    "orderHolds": "Orders on hold",
     "availableTotal": "Available accounting balance",
-    "heldTotal": "Held funds (all shops)",
+    "heldTotal": "Pending withdrawals",
     "pendingRequests": "Withdrawal requests to review",
     "payoutsToInitiate": "Payouts to initiate or retry",
     "payoutsInProgress": "Payouts in progress",
@@ -881,10 +899,10 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "next": "Next",
     "eyebrow": "Seller financial cycle",
     "title": "Commissions, holds and transfers",
-    "description": "Acquisition closes eligible sales. Every payout is recorded: PSP transfers or off-platform seller payments with proof.",
+    "description": "Orders close automatically after the five-day return period once payment is verified and any disputes are resolved. Run catch-up to process overdue orders.",
     "calculating": "Calculating…",
-    "acquire": "Acquire commissions",
-    "acquired": "{count} commission(s) acquired, {amount} credited to sellers.",
+    "acquire": "Run catch-up",
+    "acquired": "Catch-up completed for {count} order(s). Seller credits total {amount}.",
     "withdrawals": "Withdrawal requests",
     "count": "{count} request(s)",
     "allStatuses": "All statuses",
@@ -960,10 +978,11 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "shop": "Compte boutique",
     "allShops": "Toutes les boutiques — choisir pour consulter le registre",
     "available": "Solde comptable disponible",
-    "availableTotalHelp": "Montant actuellement disponible dans le registre comptable vendeur ; les fonds gelés en sont exclus.",
-    "held": "Gelé",
+    "availableTotalHelp": "Montant disponible après déduction des réserves.",
+    "held": "Retraits en cours",
+    "orderHolds": "Commandes gelées",
     "availableTotal": "Solde comptable disponible",
-    "heldTotal": "Fonds gelés (toutes boutiques)",
+    "heldTotal": "Retraits en cours",
     "pendingRequests": "Demandes de retrait à examiner",
     "payoutsToInitiate": "Reversements à initier ou relancer",
     "payoutsInProgress": "Reversements en cours",
@@ -989,10 +1008,10 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "next": "Suivant",
     "eyebrow": "Cycle financier vendeur",
     "title": "Commissions, gels et reversements",
-    "description": "L’acquisition clôt les ventes éligibles. Chaque sortie est tracée : reversement PSP ou paiement vendeur hors plateforme avec preuve.",
+    "description": "La clôture est automatique après les 5 jours de retour, une fois l’encaissement vérifié et les litiges résolus. Le rattrapage traite les commandes en retard.",
     "calculating": "Calcul…",
-    "acquire": "Acquérir les commissions",
-    "acquired": "{count} commission(s) acquise(s), {amount} crédités aux vendeurs.",
+    "acquire": "Rattraper les clôtures",
+    "acquired": "Rattrapage terminé pour {count} commande(s). Montant crédité aux vendeurs • {amount}.",
     "withdrawals": "Demandes de retrait",
     "count": "{count} demande(s)",
     "allStatuses": "Tous les statuts",

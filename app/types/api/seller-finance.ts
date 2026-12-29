@@ -16,7 +16,7 @@ export interface SellerFinanceLedgerFilters {
 /** BackendKati/src/marketplace/finance/finance-vendeur.service.ts — lireComptesBoutique. */
 export interface SellerFinanceSummary {
   boutique: { id: string; nom: string }
-  soldes: { disponibleFcfa: number; geleFcfa: number }
+  soldes: { disponibleFcfa: number; geleFcfa: number; geleCommandesFcfa?: number }
   transactionsTotal: number
   transactionsPage: number
   transactionsTaille: number
@@ -39,6 +39,7 @@ export interface SellerFinanceOverview {
   totaux: {
     disponibleFcfa: number
     geleFcfa: number
+    geleCommandesFcfa?: number
     commandesConfirmeesPayeesFcfa: number
     retraitsEffectuesFcfa: number
     soldeCommandesFcfa: number
@@ -51,7 +52,7 @@ export interface SellerFinanceOverview {
     id: string
     nom: string
     vendeur: { nomLegal: string }
-    soldes: { disponibleFcfa: number; geleFcfa: number }
+    soldes: { disponibleFcfa: number; geleFcfa: number; geleCommandesFcfa?: number }
     commandesConfirmeesPayeesFcfa: number
     retraitsEffectuesFcfa: number
     soldeCommandesFcfa: number

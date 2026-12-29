@@ -4,6 +4,7 @@ import type {
   CaisseTransaction,
   CaisseTransactionFilters,
   CaisseTransactionStatus,
+  CaisseTransactionsPage,
 } from "@/types/api/caisse"
 import { computed, ref } from "vue"
 import { toast } from "vue-sonner"
@@ -13,6 +14,7 @@ import { apiErrorText } from "@/utils/api-error"
 import { shopDateInputValue, shopDayEndExclusiveIso, shopDayStartIso } from "@/utils/dates"
 import { downloadBlob } from "@/utils/download-file"
 import { formatMontant } from "@/utils/money"
+import SellerBalances from "./SellerBalances.vue"
 
 const { t, locale } = useI18n()
 
@@ -43,6 +45,10 @@ const filters = computed<CaisseTransactionFilters>(() => ({
   parPage: pageSize,
 }))
 const query = useCaisseTransactions(filters)
+// Seller balances are global. Keep them visible while transaction filters reload.
+const shops = computed<CaisseTransactionsPage["boutiques"] | undefined>(
+  previous => query.data.value?.boutiques ?? (query.isPending.value ? previous : undefined),
+)
 const ledgerFilters = computed<CaisseShopLedgerFilters>(() => ({
   du: filters.value.du,
   au: filters.value.au,
@@ -61,14 +67,6 @@ const totalPages = computed(() => Math.max(1, Math.ceil((query.data.value?.pagin
 const ledgerTotalPages = computed(() =>
   Math.max(1, Math.ceil((ledgerQuery.data.value?.pagination.total ?? 0) / ledgerPageSize)),
 )
-const balanceShops = computed(() => {
-  const search = searchInput.value.trim().toLocaleLowerCase(locale.value)
-  return [...(query.data.value?.boutiques ?? [])]
-    .filter(shop => !search || shop.nom.toLocaleLowerCase(locale.value).includes(search))
-    .sort((a, b) => {
-      return b.soldeTotalFcfa - a.soldeTotalFcfa || a.nom.localeCompare(b.nom, locale.value)
-    })
-})
 
 function applyFilters() {
   appliedSearch.value = searchInput.value.trim()
@@ -215,7 +213,7 @@ function ledgerMovementAmount(sens: string, montant: number) {
           <select
             v-model="selectedShop"
             class="rounded-md border border-input bg-background px-3 py-2"
-            @change="page = 1"
+            @change="resetPages"
           >
             <option value="">{{ t("caisse.transactions.allShops") }}</option>
             <option v-for="shop in query.data.value?.boutiques ?? []" :key="shop.id" :value="shop.id">
@@ -304,80 +302,19 @@ function ledgerMovementAmount(sens: string, montant: number) {
 
       <section
         v-if="query.data.value"
-        class="mt-4 rounded-lg border border-border bg-background p-4"
+        class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-4 py-3"
         data-testid="seller-flows-summary"
       >
-        <h3 class="text-sm font-semibold">{{ t("caisse.transactions.sellerFlowsTitle") }}</h3>
-        <p class="mt-1 text-xs text-muted-foreground">{{ t("caisse.transactions.sellerFlowsHelp") }}</p>
-        <div class="mt-3 grid gap-3 sm:grid-cols-3">
-          <div>
-            <span class="block text-xs text-muted-foreground">{{ t("caisse.transactions.allTimeConfirmed") }}</span>
-            <strong class="mt-1 block text-lg">{{
-              amountFormatter(query.data.value.paiementsClientsConfirmesTotalFcfa)
-            }}</strong>
-          </div>
-          <div>
-            <span class="block text-xs text-muted-foreground">{{ t("caisse.transactions.allTimeManualPayouts") }}</span>
-            <strong class="mt-1 block text-lg">{{
-              amountFormatter(query.data.value.reversementsManuelsTotalFcfa)
-            }}</strong>
-          </div>
-          <div>
-            <span class="block text-xs text-muted-foreground">{{ t("caisse.transactions.trackedNetFlows") }}</span>
-            <strong class="mt-1 block text-lg">{{
-              amountFormatter(query.data.value.positionNetteFluxSuivisFcfa)
-            }}</strong>
-          </div>
+        <div>
+          <h3 class="text-sm font-semibold">{{ t("caisse.transactions.sellerFlowsTitle") }}</h3>
+          <p class="text-xs text-muted-foreground">{{ t("caisse.transactions.sellerFlowsHelp") }}</p>
         </div>
-        <p class="mt-3 text-xs text-muted-foreground">
-          {{
-            t("caisse.transactions.unallocatedPayments", {
-              amount: amountFormatter(query.data.value.paiementsClientsNonAttribuesFcfa),
-            })
-          }}
-        </p>
+        <strong class="text-base tabular-nums">{{
+          formatMontant(query.data.value.paiementsClientsConfirmesTotalFcfa, locale).exact
+        }}</strong>
       </section>
 
-      <div v-if="query.data.value?.boutiques.length" class="mt-4">
-        <h3 class="mb-2 text-sm font-semibold">{{ t("caisse.transactions.shopBalances") }}</h3>
-        <p class="mb-3 text-xs text-muted-foreground">{{ t("caisse.transactions.balanceHelp") }}</p>
-        <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          <button
-            v-for="shop in balanceShops"
-            :key="shop.id"
-            type="button"
-            class="rounded-lg border p-3 text-left hover:border-primary"
-            :class="selectedShop === shop.id ? 'border-primary bg-primary/5' : 'border-border bg-background'"
-            :aria-pressed="selectedShop === shop.id"
-            :data-testid="`seller-balance-${shop.id}`"
-            @click="toggleShop(shop.id)"
-          >
-            <strong class="block truncate text-sm">{{ shop.nom }}</strong>
-            <span class="mt-2 block text-sm font-semibold">
-              {{ t("caisse.transactions.totalBalance") }} · {{ amountFormatter(shop.soldeTotalFcfa) }}
-            </span>
-            <span class="mt-1 block text-xs text-muted-foreground">
-              {{ t("caisse.transactions.available") }} · {{ amountFormatter(shop.soldeDisponibleFcfa) }}
-              <span class="mx-1">·</span>
-              {{ t("caisse.transactions.held") }} · {{ amountFormatter(shop.soldeGeleFcfa) }}
-            </span>
-            <span class="mt-2 block border-t border-border pt-2 text-xs">
-              {{ t("caisse.transactions.shopGrossPayments") }} ·
-              {{ amountFormatter(shop.paiementsClientsConfirmesFcfa) }}
-            </span>
-            <span class="mt-1 block text-xs text-muted-foreground">
-              {{ t("caisse.transactions.shopManualPayouts") }} · {{ amountFormatter(shop.reversementsManuelsFcfa) }}
-            </span>
-            <span class="mt-1 block text-xs font-medium">
-              {{ t("caisse.transactions.shopNetTracked") }} ·
-              {{ amountFormatter(shop.netApresReversementsManuelsFcfa) }}
-            </span>
-          </button>
-        </div>
-        <p v-if="!balanceShops.length" class="py-4 text-sm text-muted-foreground">
-          {{ t("caisse.transactions.noShopMatches") }}
-        </p>
-      </div>
+      <SellerBalances v-if="shops" :shops="shops" :selected-shop="selectedShop" @select="toggleShop" />
 
       <section
         v-if="query.data.value"
@@ -414,7 +351,7 @@ function ledgerMovementAmount(sens: string, montant: number) {
           <div>
             <h3 class="font-semibold">
               {{ t("caisse.transactions.ledgerTitle") }} ·
-              {{ ledgerQuery.data.value?.boutique.nom ?? balanceShops.find(shop => shop.id === selectedShop)?.nom }}
+              {{ ledgerQuery.data.value?.boutique.nom ?? shops?.find(shop => shop.id === selectedShop)?.nom }}
             </h3>
             <p class="mt-1 text-xs text-muted-foreground">{{ t("caisse.transactions.ledgerHelp") }}</p>
           </div>

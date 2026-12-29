@@ -188,6 +188,17 @@ export interface CaisseTransaction {
   remboursements: Array<{ id: string; reference: string; libelle: string; date: string; montant: number }>
 }
 
+export interface CaisseSellerOrder {
+  reference: string
+  commande: string
+  statut: string
+  produitsFcfa: number
+  commissionFcfa: number
+  livraisonFcfa: number
+  netFcfa: number
+  etat: "gele" | "libere" | "annule" | "a_verifier"
+}
+
 export interface CaisseTransactionsPage {
   elements: CaisseTransaction[]
   pagination: { page: number; parPage: number; total: number }
@@ -204,6 +215,9 @@ export interface CaisseTransactionsPage {
     nom: string
     soldeDisponibleFcfa: number
     soldeGeleFcfa: number
+    geleCommandesFcfa?: number
+    reverseTotalFcfa?: number
+    commandesVendeur?: CaisseSellerOrder[]
     soldeTotalFcfa: number
     paiementsClientsConfirmesFcfa: number
     reversementsManuelsFcfa: number
