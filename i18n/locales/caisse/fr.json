@@ -332,6 +332,7 @@
     },
     "sellerPayouts": {
       "title": "Historique des paiements vendeurs manuels",
+      "unknownMethod": "Non renseigné",
       "help": "Vue en lecture seule des reversements manuels enregistrés comme effectués, avec leur montant, moyen, boutique et référence. Le registre vendeur garde ses écritures comptables ; cette liste ne précise pas quelle caisse physique a fourni les espèces.",
       "method": "Moyen de reversement",
       "allMethods": "Tous les moyens",

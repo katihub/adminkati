@@ -90,6 +90,7 @@ export function useCaisseSellerPayouts(filters: MaybeRefOrGetter<CaisseSellerPay
   const selected = computed(() => toValue(filters))
   return useQuery<CaisseSellerPayoutPage>({
     queryKey: computed(() => apiQueryKeys.caisse.sellerPayouts(selected.value)),
+    refetchOnMount: "always",
     queryFn: () => apiFetch<CaisseSellerPayoutPage>("/caisses/reversements-vendeurs", { query: selected.value }),
   })
 }

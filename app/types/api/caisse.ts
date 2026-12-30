@@ -248,7 +248,7 @@ export interface CaisseSellerPayoutPage {
     reference: string
     boutique: { id: string; nom: string }
     montantFcfa: number
-    mode: string
+    mode: string | null
     motif: string | null
     reverseLe: string
   }>

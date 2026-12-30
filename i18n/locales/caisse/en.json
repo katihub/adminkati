@@ -332,6 +332,7 @@
     },
     "sellerPayouts": {
       "title": "Manual seller payout history",
+      "unknownMethod": "Not recorded",
       "help": "Read-only history of manual payouts recorded as completed, including amount, method, shop and reference. Seller accounting entries remain in the financial ledger; this list does not identify which physical cash drawer supplied cash payouts.",
       "method": "Payout method",
       "allMethods": "All methods",

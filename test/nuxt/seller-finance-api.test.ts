@@ -8,8 +8,38 @@ import {
   useSellerFinanceMutations,
   useSellerWithdrawals,
 } from "@/composables/useMarketplaceOperations"
+import { apiQueryKeys } from "@/utils/api-query-keys"
 
 describe("seller finance API integration", () => {
+  it("invalidates cached cash history after a manual payout", async () => {
+    const cleanup = registerEndpoint("/api/v1/marketplace/finance/retraits/hors-systeme", {
+      method: "POST",
+      handler: () => ({ reference: "RET-MANUEL" }),
+    })
+    const client = useNuxtApp().$queryClient
+    const key = apiQueryKeys.caisse.sellerPayouts({ page: 1 })
+    client.setQueryData(key, { elements: [] })
+    const wrapper = await mountSuspended(
+      defineComponent({
+        async setup() {
+          await useSellerFinanceMutations().recordManualWithdrawal.mutateAsync({
+            boutiqueId: "shop-1",
+            cleIdempotence: "00000000-0000-4000-8000-000000000001",
+            montantFcfa: 8000,
+            mode: "especes",
+            motif: "Paiement vendeur",
+            fichier: new File(["proof"], "proof.pdf", { type: "application/pdf" }),
+          })
+          return () => h("div")
+        },
+      }),
+    )
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true)
+    wrapper.unmount()
+    cleanup()
+    client.clear()
+  })
+
   it("reads the withdrawal queue and sends the exact financial workflow contracts", async () => {
     const commands: Array<{ path: string; body: unknown }> = []
     let observedQuery: Record<string, unknown> | undefined

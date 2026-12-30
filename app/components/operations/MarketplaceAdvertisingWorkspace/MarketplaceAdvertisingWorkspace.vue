@@ -11,7 +11,7 @@ const { t, locale } = useI18n()
 const query = useMarketplaceAdvertising()
 const actions = useMarketplaceAdvertisingActions()
 const session = useCachedSession()
-const canEdit = computed(() => canMoveMoney(session.value?.roles))
+const canEdit = computed(() => canMoveMoney(session.value?.roles) && !!query.data.value?.reglages)
 const money = computed(() => new Intl.NumberFormat(locale.value))
 const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }))
 const metrics = computed(() => {
@@ -41,12 +41,24 @@ const form = reactive<AdvertisingSettings>({
 watch(
   () => query.data.value?.reglages,
   value => {
-    if (value) Object.assign(form, value)
+    if (!value) return
+    // The read response also contains audit fields rejected by the settings PUT.
+    Object.assign(form, {
+      actif: value.actif,
+      standardActif: value.standardActif,
+      premiumActif: value.premiumActif,
+      prixParOffreJourFcfa: value.prixParOffreJourFcfa,
+      prixPremiumParOffreJourFcfa: value.prixPremiumParOffreJourFcfa,
+      minimumOffres: value.minimumOffres,
+      maximumOffres: value.maximumOffres,
+      maximumAfficheesAccueil: value.maximumAfficheesAccueil,
+    } satisfies AdvertisingSettings)
   },
   { immediate: true },
 )
 
 async function save() {
+  if (!canEdit.value || actions.settings.isPending.value) return
   try {
     await actions.settings.mutateAsync({ ...form })
     toast.success(t("operations.advertising.saved"))

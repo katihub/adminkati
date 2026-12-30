@@ -213,7 +213,9 @@ export function useSellerFinanceMutations() {
         method: "POST",
         body: buildSellerManualPayoutFormData(body),
       }),
-    onSuccess: invalidate,
+    onSuccess: async () => {
+      await Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: apiQueryKeys.caisse.all })])
+    },
   })
   const decideWithdrawal = useMutation({
     mutationFn: ({ id, decision, motif }: { id: string; decision: "approuve" | "refuse"; motif?: string }) =>

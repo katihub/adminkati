@@ -37,6 +37,7 @@ export interface SellerFinanceOverview {
   page: number
   taille: number
   totaux: {
+    totalDuFcfa: number
     disponibleFcfa: number
     geleFcfa: number
     geleCommandesFcfa?: number
@@ -52,7 +53,7 @@ export interface SellerFinanceOverview {
     id: string
     nom: string
     vendeur: { nomLegal: string }
-    soldes: { disponibleFcfa: number; geleFcfa: number; geleCommandesFcfa?: number }
+    soldes: { totalDuFcfa: number; disponibleFcfa: number; geleFcfa: number; geleCommandesFcfa?: number }
     commandesConfirmeesPayeesFcfa: number
     retraitsEffectuesFcfa: number
     soldeCommandesFcfa: number

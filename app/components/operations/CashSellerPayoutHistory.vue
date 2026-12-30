@@ -3,15 +3,15 @@ import type { CaisseSellerPayoutFilters } from "@/types/api/caisse"
 import { computed, ref } from "vue"
 import { Button } from "@/components/ui/button"
 import { useCaisseSellerPayouts } from "@/composables/useCaisse"
-import { shopDateInputValue, shopDayEndExclusiveIso, shopDayStartIso } from "@/utils/dates"
+import { shopDayEndExclusiveIso, shopDayStartIso } from "@/utils/dates"
 import { formatMontant } from "@/utils/money"
 
 const { t, locale } = useI18n()
 const searchInput = ref("")
 const appliedSearch = ref("")
 const selectedMethod = ref("")
-const startDate = ref(shopDateInputValue(new Date(Date.now() - 29 * 24 * 60 * 60 * 1000)))
-const endDate = ref(shopDateInputValue(new Date()))
+const startDate = ref("")
+const endDate = ref("")
 const page = ref(1)
 const pageSize = 25
 
@@ -117,7 +117,11 @@ function applyFilters() {
               <td class="whitespace-nowrap px-3 py-3">{{ dateFormatter.format(new Date(payout.reverseLe)) }}</td>
               <td class="px-3 py-3">{{ payout.boutique.nom }}</td>
               <td class="px-3 py-3 font-mono text-xs">{{ payout.reference }}</td>
-              <td class="px-3 py-3">{{ t(`caisse.moyen.${payout.mode}`, payout.mode) }}</td>
+              <td class="px-3 py-3">
+                {{
+                  payout.mode ? t(`caisse.moyen.${payout.mode}`, payout.mode) : t("caisse.sellerPayouts.unknownMethod")
+                }}
+              </td>
               <td class="px-3 py-3">{{ payout.motif || "—" }}</td>
               <td class="whitespace-nowrap px-3 py-3 text-right font-semibold">
                 {{ amountFormatter(payout.montantFcfa) }}

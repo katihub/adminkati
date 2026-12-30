@@ -21,6 +21,8 @@ describe("seller finance workspace", () => {
           page: 1,
           taille: 10,
           totaux: {
+            totalDuFcfa: 30_000,
+            geleCommandesFcfa: 15_000,
             disponibleFcfa: 12_000,
             geleFcfa: 3_000,
             commandesConfirmeesPayeesFcfa: 40_000,
@@ -36,7 +38,7 @@ describe("seller finance workspace", () => {
               id: "shop-1",
               nom: "Boutique test",
               vendeur: { nomLegal: "Vendeur test" },
-              soldes: { disponibleFcfa: 12_000, geleFcfa: 3_000 },
+              soldes: { disponibleFcfa: 12_000, geleFcfa: 3_000, geleCommandesFcfa: 15_000, totalDuFcfa: 30_000 },
               commandesConfirmeesPayeesFcfa: 40_000,
               retraitsEffectuesFcfa: 10_000,
               soldeCommandesFcfa: 30_000,
@@ -105,6 +107,10 @@ describe("seller finance workspace", () => {
     await flushPromises()
 
     const availableTotal = wrapper.get('[data-testid="seller-finance-available-total"]')
+    expect(wrapper.get('[data-testid="seller-finance-due-total"]').text().replaceAll(/\D/g, "")).toBe("30000")
+    const shop = wrapper.get('[data-testid="seller-finance-shop-shop-1"]')
+    expect(shop.get('[data-testid="shop-due"]').text().replaceAll(/\D/g, "")).toBe("30000")
+    expect(shop.get('[data-testid="shop-paid"]').text().replaceAll(/\D/g, "")).toBe("10000")
     expect(availableTotal.text()).toContain(
       new Intl.NumberFormat("fr-CM", { style: "currency", currency: "XAF", maximumFractionDigits: 0 }).format(12_000),
     )

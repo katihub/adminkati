@@ -25,12 +25,18 @@ afterEach(() => {
 
 describe("marketplace advertising packs", () => {
   it("lets Direction configure Standard and Premium independently", async () => {
-    let saved: unknown
+    let saved: typeof settings | undefined
     cleanups = [
       registerEndpoint("/api/v1/marketplace/publicites/administration", {
         method: "GET",
         handler: () => ({
-          reglages: settings,
+          reglages: {
+            ...(saved ?? settings),
+            id: 1,
+            modifiePar: null,
+            creeLe: "2026-12-01T00:00:00Z",
+            modifieLe: "2026-12-30T00:00:00Z",
+          },
           indicateurs: { actives: 0, programmees: 0, attentePaiement: 0, revenuFcfa: 0 },
           campagnes: [
             {
@@ -66,16 +72,25 @@ describe("marketplace advertising packs", () => {
     expect(wrapper.text()).toContain("Premium Pack")
     expect(wrapper.text()).toContain("Promotion on KatiMarket and on social networks managed by the KatiMarket team.")
 
+    await wrapper.get("[data-testid='advertising-standard-price']").setValue("1250")
     await wrapper.get("[data-testid='advertising-premium-price']").setValue("3200")
     await wrapper.get("[data-testid='advertising-standard-enabled']").setValue(false)
     await wrapper.get("[data-testid='advertising-save']").trigger("click")
     await vi.waitFor(() => expect(saved).toBeTruthy())
-    expect(saved).toMatchObject({
+    expect(saved).toEqual({
+      ...settings,
       standardActif: false,
       premiumActif: true,
-      prixParOffreJourFcfa: 1000,
+      prixParOffreJourFcfa: 1250,
       prixPremiumParOffreJourFcfa: 3200,
     })
     wrapper.unmount()
+    useNuxtApp().$queryClient.removeQueries({ queryKey: ["v1", "marketplace", "publicites"] })
+    const reopened = await mountSuspended(MarketplaceAdvertisingWorkspace)
+    await vi.waitFor(() => {
+      expect(reopened.get<HTMLInputElement>("[data-testid='advertising-standard-price']").element.value).toBe("1250")
+      expect(reopened.get<HTMLInputElement>("[data-testid='advertising-premium-price']").element.value).toBe("3200")
+    })
+    reopened.unmount()
   })
 })

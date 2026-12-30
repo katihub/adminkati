@@ -378,7 +378,16 @@ function proofUrl(withdrawalId: string, proofId: string) {
         {{ t("loadingOverview") }}
       </p>
       <section v-else-if="overviewQuery.data.value" class="space-y-4 rounded-xl border border-border bg-card p-4">
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div class="rounded-lg border border-primary/30 bg-primary/5 p-3" data-testid="seller-finance-due-total">
+            <p class="text-xs font-medium">{{ t("totalDue") }}</p>
+            <strong class="text-lg">{{
+              overviewQuery.data.value.totaux.totalDuFcfa == null
+                ? "—"
+                : money.format(overviewQuery.data.value.totaux.totalDuFcfa)
+            }}</strong>
+            <small class="mt-1 block text-muted-foreground">{{ t("dueHelp") }}</small>
+          </div>
           <div class="rounded-lg bg-muted p-3" data-testid="seller-finance-available-total">
             <p class="text-xs text-muted-foreground">{{ t("availableTotal") }}</p>
             <strong>{{ money.format(overviewQuery.data.value.totaux.disponibleFcfa) }}</strong>
@@ -395,6 +404,10 @@ function proofUrl(withdrawalId: string, proofId: string) {
           <div class="rounded-lg bg-muted p-3">
             <p class="text-xs text-muted-foreground">{{ t("heldTotal") }}</p>
             <strong>{{ money.format(overviewQuery.data.value.totaux.geleFcfa) }}</strong>
+          </div>
+          <div class="rounded-lg bg-muted p-3">
+            <p class="text-xs text-muted-foreground">{{ t("alreadyPaid") }}</p>
+            <strong>{{ money.format(overviewQuery.data.value.totaux.retraitsEffectuesFcfa) }}</strong>
           </div>
         </div>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -418,7 +431,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-heading text-lg font-semibold">{{ t("shopsOverview") }}</h3>
-            <p class="text-sm text-muted-foreground">{{ t("count", { count: overviewQuery.data.value.total }) }}</p>
+            <p class="text-sm text-muted-foreground">{{ t("shopCount", { count: overviewQuery.data.value.total }) }}</p>
           </div>
           <Input v-model="shopSearch" class="max-w-sm" :placeholder="t('searchShop')" />
         </div>
@@ -430,7 +443,7 @@ function proofUrl(withdrawalId: string, proofId: string) {
             v-for="shop in overviewQuery.data.value.boutiques"
             :key="shop.id"
             type="button"
-            class="grid gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted/70 grid-cols-2 break-words text-sm tabular-nums md:grid-cols-4 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1.25fr))_repeat(4,minmax(0,1fr))]"
+            class="grid grid-cols-2 gap-3 rounded-lg border border-border p-3 text-left text-sm break-words tabular-nums hover:bg-muted/70 md:grid-cols-3 xl:grid-cols-[minmax(0,1.5fr)_repeat(5,minmax(0,1fr))]"
             :class="{ 'border-primary bg-primary/5': shopId === shop.id }"
             :data-testid="`seller-finance-shop-${shop.id}`"
             @click="shopId = shop.id"
@@ -438,6 +451,10 @@ function proofUrl(withdrawalId: string, proofId: string) {
             <span class="min-w-0">
               <strong class="block truncate">{{ shop.nom }}</strong>
               <small class="block truncate text-muted-foreground">{{ shop.vendeur.nomLegal }}</small>
+            </span>
+            <span data-testid="shop-due">
+              <small class="block text-muted-foreground">{{ t("totalDue") }}</small>
+              <strong>{{ shop.soldes.totalDuFcfa == null ? "—" : money.format(shop.soldes.totalDuFcfa) }}</strong>
             </span>
             <span
               ><small class="block text-muted-foreground">{{ t("availableTotal") }}</small
@@ -451,22 +468,36 @@ function proofUrl(withdrawalId: string, proofId: string) {
               ><small class="block text-muted-foreground">{{ t("held") }}</small
               >{{ money.format(shop.soldes.geleFcfa) }}</span
             >
+            <span data-testid="shop-paid">
+              <small class="block text-muted-foreground">{{ t("alreadyPaid") }}</small>
+              {{ money.format(shop.retraitsEffectuesFcfa) }}
+            </span>
             <span
-              ><small class="block text-muted-foreground">{{ t("pendingShort") }}</small
-              >{{ shop.demandesEnAttente }}</span
+              v-if="
+                shop.demandesEnAttente ||
+                shop.reversementsAInitier ||
+                shop.reversementsEnCours ||
+                shop.rapprochementsRequis
+              "
+              class="col-span-full grid grid-cols-2 gap-2 border-t pt-2 md:grid-cols-4"
             >
-            <span
-              ><small class="block text-muted-foreground">{{ t("payoutsToInitiateShort") }}</small
-              >{{ shop.reversementsAInitier }}</span
-            >
-            <span
-              ><small class="block text-muted-foreground">{{ t("payoutsInProgressShort") }}</small
-              >{{ shop.reversementsEnCours }}</span
-            >
-            <span
-              ><small class="block text-muted-foreground">{{ t("reconciliationShort") }}</small
-              >{{ shop.rapprochementsRequis }}</span
-            >
+              <span
+                ><small class="block text-muted-foreground">{{ t("pendingShort") }}</small
+                >{{ shop.demandesEnAttente }}</span
+              >
+              <span
+                ><small class="block text-muted-foreground">{{ t("payoutsToInitiateShort") }}</small
+                >{{ shop.reversementsAInitier }}</span
+              >
+              <span
+                ><small class="block text-muted-foreground">{{ t("payoutsInProgressShort") }}</small
+                >{{ shop.reversementsEnCours }}</span
+              >
+              <span
+                ><small class="block text-muted-foreground">{{ t("reconciliationShort") }}</small
+                >{{ shop.rapprochementsRequis }}</span
+              >
+            </span>
           </button>
         </div>
         <nav
@@ -872,7 +903,11 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "availableTotalHelp": "Available amount after deducting reserves.",
     "held": "Pending withdrawals",
     "orderHolds": "Orders on hold",
-    "availableTotal": "Available accounting balance",
+    "totalDue": "Total outstanding",
+    "dueHelp": "Includes held orders and pending withdrawals.",
+    "alreadyPaid": "Already paid",
+    "shopCount": "Shops: {count}",
+    "availableTotal": "Available to pay",
     "heldTotal": "Pending withdrawals",
     "pendingRequests": "Withdrawal requests to review",
     "payoutsToInitiate": "Payouts to initiate or retry",
@@ -981,7 +1016,11 @@ function proofUrl(withdrawalId: string, proofId: string) {
     "availableTotalHelp": "Montant disponible après déduction des réserves.",
     "held": "Retraits en cours",
     "orderHolds": "Commandes gelées",
-    "availableTotal": "Solde comptable disponible",
+    "totalDue": "Total restant dû",
+    "dueHelp": "Inclut les commandes gelées et les retraits en cours.",
+    "alreadyPaid": "Déjà versé",
+    "shopCount": "Boutiques : {count}",
+    "availableTotal": "Disponible au paiement",
     "heldTotal": "Retraits en cours",
     "pendingRequests": "Demandes de retrait à examiner",
     "payoutsToInitiate": "Reversements à initier ou relancer",
